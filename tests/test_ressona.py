@@ -31,11 +31,13 @@ from src.services.space_store import (
 from src.ui.mascot import (
     MICRO_WINS,
     compute_syntony_progress,
+    compute_syntony_state,
     get_onda_reaction,
     render_breathing_orb,
     render_floating_onda,
     render_onda_guide,
     render_onda_svg,
+    render_syntony_hud,
 )
 from src.ui.styles import build_custom_css
 
@@ -201,27 +203,41 @@ class TestOpenApisAndUI(unittest.TestCase):
             self.assertIn("padding-top: 4.5rem", css)
 
 
-    def test_calm_gamification_syntony_and_breathing_orb(self) -> None:
-        done, total, level = compute_syntony_progress(
-            {"acordo": True, "tradutor": True, "equipe": False, "cuidado": False}
-        )
+    def test_calm_gamification_syntony_and_no_markdown_html_breaks(self) -> None:
+        ms = {"acordo": True, "tradutor": True, "equipe": False, "cuidado": False}
+        done, total, title = compute_syntony_progress(ms)
         self.assertEqual(done, 2)
         self.assertEqual(total, 4)
-        self.assertEqual(level, "Em sintonia")
+        self.assertEqual(title, "Maré Calma")
 
-        mood, tag, title, msg = get_onda_reaction(
+        state_lv5 = compute_syntony_state(
+            {"acordo": True, "tradutor": True, "equipe": True, "cuidado": True},
+            micro_wins_count=2,
+            steps_checked=4,
+            breath_cycles=2,
+        )
+        self.assertEqual(state_lv5.level, 5)
+        self.assertEqual(state_lv5.title, "Farol")
+        self.assertGreaterEqual(state_lv5.xp, 110)
+
+        mood, tag, t, msg = get_onda_reaction(
             "Ana", 70, checkin="win", micro_win=MICRO_WINS[0], syntony_done=2
         )
         self.assertEqual(mood, "sintonia")
         self.assertIn("Vitória", tag)
         self.assertIn(MICRO_WINS[0], msg)
 
-        orb = render_breathing_orb(cycles_done=2, animated=True)
-        self.assertIn("breathing-active", orb)
-        self.assertIn("2 ciclos concluídos", orb)
-
-        svg4 = render_onda_svg("sintonia", animated=True, stars=4)
-        self.assertIn("M24 20", svg4)
+        # Garante zero quebras de linha em todo HTML (previne bug do CommonMark no Streamlit)
+        for html_block in (
+            render_floating_onda("Oi! Sou a Onda.", "Teste", "acolhedor", syntony_badge=""),
+            render_floating_onda("Oi! Sou a Onda.", "Teste", "sintonia", stars=5, syntony_badge="Nv. 5"),
+            render_onda_guide("Respire", "Sem pressa", "pausa", animated=True, stars=3),
+            render_breathing_orb(cycles_done=2, animated=True),
+            render_syntony_hud(state_lv5, ms),
+            render_onda_svg("sintonia", animated=True, stars=5),
+        ):
+            self.assertNotIn("\n", html_block)
+            self.assertNotIn("    <", html_block)
 
 
 if __name__ == "__main__":

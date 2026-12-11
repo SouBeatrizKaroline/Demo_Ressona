@@ -1,14 +1,16 @@
-"""Mascote Onda: companheira flutuante, interativa e jornada calma de sintonia.
+"""Mascote Onda: companheira flutuante, interativa e sistema de gamificação calma.
 
-A Onda acompanha o usuário discretamente no canto da tela, reagindo ao nível
-de energia, ao check-in emocional, às pequenas vitórias, às dicas práticas e
-à Jornada de Sintonia do dia, com animações suaves opcionais e zero efeitos
-piscantes ou pressão por desempenho.
+A Onda acompanha o usuário discretamente no canto da tela, evolui visualmente
+conforme os Pontos de Sintonia (XP calmo, sem punições ou pressa), reage ao
+check-in emocional, às pequenas vitórias, às dicas práticas e aos ciclos de
+respiração. Todo HTML retornado é compactado sem linhas em branco para renderizar
+com segurança total no Markdown do Streamlit.
 """
 
 from __future__ import annotations
 
 import html
+from dataclasses import dataclass
 from typing import Dict, Mapping, Tuple
 
 MOOD_EYES: Dict[str, str] = {
@@ -59,30 +61,93 @@ MICRO_WINS = (
     "Respeitei meu limite hoje",
 )
 
-MILESTONE_LABELS: Dict[str, str] = {
-    "acordo": "Combinado pessoal pronto",
-    "tradutor": "Mensagem transformada em passos",
-    "equipe": "Rotina da equipe ajustada",
-    "cuidado": "Momento de cuidado ou pausa",
+MILESTONE_META: Dict[str, Tuple[str, str, int]] = {
+    "acordo": ("Acordo", "Combinado pessoal pronto", 20),
+    "tradutor": ("Clareza", "Mensagem transformada em passos", 20),
+    "equipe": ("Equilíbrio", "Rotina da equipe ajustada", 20),
+    "cuidado": ("Respiro", "Momento de cuidado ou pausa", 15),
 }
 
-SYNTONY_LEVELS: Dict[int, str] = {
-    0: "Chegando no seu ritmo",
-    1: "Primeira onda",
-    2: "Em sintonia",
-    3: "Fluxo sereno",
-    4: "Dia protegido",
+MILESTONE_LABELS: Dict[str, str] = {
+    key: meta[1] for key, meta in MILESTONE_META.items()
 }
+
+SYNTONY_TIERS = (
+    (0, 1, "Brisa", 20),
+    (20, 2, "Maré Calma", 45),
+    (45, 3, "Sintonia", 75),
+    (75, 4, "Fluxo Sereno", 110),
+    (110, 5, "Farol", 150),
+)
+
+
+@dataclass(frozen=True)
+class SyntonyState:
+    xp: int
+    level: int
+    title: str
+    next_xp: int
+    progress_pct: int
+    milestones_done: int
+    milestones_total: int
+
+
+def compact_html(markup: str) -> str:
+    """Remove linhas vazias e recuos excessivos para evitar quebra no Markdown."""
+    return "".join(line.strip() for line in markup.splitlines() if line.strip())
 
 
 def compute_syntony_progress(
     milestones: Mapping[str, bool],
 ) -> Tuple[int, int, str]:
-    """Calcula (concluidos, total, nivel_calmo) da Jornada de Sintonia."""
-    total = len(MILESTONE_LABELS)
-    done = sum(1 for key in MILESTONE_LABELS if bool(milestones.get(key, False)))
-    level = SYNTONY_LEVELS.get(done, SYNTONY_LEVELS[4])
-    return done, total, level
+    """Calcula (concluidos, total, nivel_calmo) para compatibilidade e resumo."""
+    state = compute_syntony_state(milestones=milestones)
+    return state.milestones_done, state.milestones_total, state.title
+
+
+def compute_syntony_state(
+    milestones: Mapping[str, bool],
+    micro_wins_count: int = 0,
+    steps_checked: int = 0,
+    breath_cycles: int = 0,
+) -> SyntonyState:
+    """Calcula XP calmo, nível evolutivo (1 a 5) e progresso sem pressão."""
+    milestone_xp = sum(
+        meta[2]
+        for key, meta in MILESTONE_META.items()
+        if bool(milestones.get(key, False))
+    )
+    done = sum(1 for key in MILESTONE_META if bool(milestones.get(key, False)))
+    total = len(MILESTONE_META)
+
+    xp = (
+        milestone_xp
+        + max(0, int(micro_wins_count)) * 10
+        + max(0, int(steps_checked)) * 5
+        + max(0, int(breath_cycles)) * 15
+    )
+
+    current_tier = SYNTONY_TIERS[0]
+    for tier in SYNTONY_TIERS:
+        if xp >= tier[0]:
+            current_tier = tier
+
+    floor_xp, level, title, next_xp = current_tier
+    if level >= 5:
+        pct = 100
+    else:
+        span = max(1, next_xp - floor_xp)
+        pct = max(0, min(100, int(((xp - floor_xp) / span) * 100)))
+
+    return SyntonyState(
+        xp=xp,
+        level=level,
+        title=title,
+        next_xp=next_xp,
+        progress_pct=pct,
+        milestones_done=done,
+        milestones_total=total,
+    )
 
 
 def get_onda_reaction(
@@ -101,7 +166,7 @@ def get_onda_reaction(
         return (
             "sintonia",
             "Vitória calma",
-            "Pequena vitória registrada",
+            "Vitória registrada (+10 pts)",
             f"{micro_win}. Cada passo conta no seu ritmo.",
         )
 
@@ -125,12 +190,12 @@ def get_onda_reaction(
             "Vamos devagar hoje. Se precisar, clique em Pausa lá no topo.",
         )
 
-    if syntony_done >= len(MILESTONE_LABELS):
+    if syntony_done >= len(MILESTONE_META):
         return (
             "sintonia",
             "Dia protegido",
             f"{greeting} (4/4)",
-            "Seu dia está bem cuidado e organizado no seu ritmo.",
+            "Todos os selos de hoje estão ativos. Seu ritmo está protegido.",
         )
 
     if checkin == "good" or battery >= 80:
@@ -138,14 +203,14 @@ def get_onda_reaction(
             "sintonia",
             "Em sintonia",
             f"{greeting} ({battery}%)",
-            "Dia leve e no seu ritmo. Clique em 🌊 quando quiser uma dica.",
+            "Dia leve e no seu ritmo. Toque em 🌊 para conquistas e dicas.",
         )
 
     return (
         "acolhedor",
         "Onda",
         greeting,
-        "Clique em 🌊 no topo para check-in, dicas ou frases prontas.",
+        "Toque em 🌊 no topo para check-in, vitórias ou dicas.",
     )
 
 
@@ -155,7 +220,7 @@ def render_onda_svg(
     animated: bool = False,
     stars: int = 1,
 ) -> str:
-    """Retorna o SVG acessível da mascote Onda com expressão e brilho calmo."""
+    """Retorna o SVG acessível da mascote Onda evoluindo do Nível 1 ao 5."""
     face = MOOD_EYES.get(mood, MOOD_EYES["acolhedor"])
     body_class = ""
     star_class = ""
@@ -163,21 +228,27 @@ def render_onda_svg(
         body_class = "onda-breathe" if mood == "pausa" else "onda-float"
         star_class = "onda-star-glow"
 
-    extra_stars = ""
+    extras = []
     if stars >= 2:
-        extra_stars += (
-            f'<circle class="{star_class}" cx="22" cy="34" r="2.6" fill="#C48A2C" opacity="0.88"/>'
+        extras.append(
+            f'<circle class="{star_class}" cx="22" cy="34" r="2.6" fill="#C48A2C" opacity="0.9"/>'
         )
     if stars >= 3:
-        extra_stars += (
-            f'<circle class="{star_class}" cx="86" cy="28" r="2.2" fill="#76C9BA" opacity="0.9"/>'
+        extras.append(
+            f'<circle class="{star_class}" cx="86" cy="28" r="2.3" fill="#76C9BA" opacity="0.92"/>'
         )
     if stars >= 4:
-        extra_stars += (
+        extras.append(
             f'<path class="{star_class}" d="M24 20 L25.4 23.6 L29 25 L25.4 26.4 L24 30 L22.6 26.4 L19 25 L22.6 23.6 Z" fill="#C48A2C"/>'
         )
+    if stars >= 5:
+        extras.append(
+            f'<path class="{star_class}" d="M47 11 Q55 5 63 11" fill="none" stroke="#C48A2C" stroke-width="2.4" stroke-linecap="round"/>'
+        )
+    extra_stars = "".join(extras)
 
-    return f"""
+    return compact_html(
+        f"""
 <svg class="{body_class}" width="{size}" height="{size}" viewBox="0 0 110 110" role="img" aria-label="Onda, mascote do Ressona" xmlns="http://www.w3.org/2000/svg">
   <ellipse cx="55" cy="67" rx="44" ry="15" transform="rotate(-14 55 67)" fill="none" stroke="#5A879C" stroke-width="2.4" opacity="0.8"/>
   <path d="M55 16 C48 26, 31 39, 31 58 C23 63, 21 76, 30 84 C36 89, 44 88, 48 86 C52 91, 61 91, 66 86 C71 89, 80 88, 84 82 C91 74, 88 61, 79 57 C79 39, 63 26, 55 16 Z" fill="#6EA398"/>
@@ -187,7 +258,44 @@ def render_onda_svg(
   <path class="{star_class}" d="M89 43 L91.2 48.8 L97 51 L91.2 53.2 L89 59 L86.8 53.2 L81 51 L86.8 48.8 Z" fill="#C48A2C"/>
   {extra_stars}
 </svg>
-""".strip()
+"""
+    )
+
+
+def render_syntony_hud(
+    state: SyntonyState,
+    milestones: Mapping[str, bool],
+) -> str:
+    """Faixa compacta de gamificação calma logo abaixo do cabeçalho."""
+    badges = []
+    for key, (short_name, _, _) in MILESTONE_META.items():
+        active = bool(milestones.get(key, False))
+        cls = "hud-badge hud-badge-on" if active else "hud-badge hud-badge-off"
+        mark = "✦" if active else "○"
+        badges.append(f'<span class="{cls}">{mark} {html.escape(short_name)}</span>')
+
+    next_label = (
+        "Nível máximo de hoje"
+        if state.level >= 5
+        else f"{state.xp}/{state.next_xp} pts"
+    )
+    return compact_html(
+        f"""
+<div class="syntony-hud" aria-label="Jornada de Sintonia">
+  <div class="syntony-hud-top">
+    <div class="syntony-hud-title">
+      <span class="hud-level-pill">Nv. {state.level}</span>
+      <strong>{html.escape(state.title)}</strong>
+    </div>
+    <span class="hud-xp-text">{html.escape(next_label)}</span>
+  </div>
+  <div class="syntony-bar-track">
+    <div class="syntony-bar-fill" style="width:{state.progress_pct}%;"></div>
+  </div>
+  <div class="hud-badges">{''.join(badges)}</div>
+</div>
+"""
+    )
 
 
 def render_onda_guide(
@@ -203,7 +311,8 @@ def render_onda_guide(
     safe_title = html.escape(title)
     safe_msg = html.escape(message)
     svg = render_onda_svg(mood=mood, size=88, animated=animated, stars=stars)
-    return f"""
+    return compact_html(
+        f"""
 <div class="onda-stage">
   <div class="onda-avatar">{svg}</div>
   <div class="onda-copy">
@@ -212,7 +321,8 @@ def render_onda_guide(
     <p class="onda-text">{safe_msg}</p>
   </div>
 </div>
-""".strip()
+"""
+    )
 
 
 def render_floating_onda(
@@ -232,7 +342,8 @@ def render_floating_onda(
         else ""
     )
     svg = render_onda_svg(mood=mood, size=62, animated=animated, stars=stars)
-    return f"""
+    return compact_html(
+        f"""
 <div class="onda-floating-dock" aria-live="polite">
   <div class="onda-floating-bubble">
     <div class="onda-floating-head">
@@ -243,18 +354,22 @@ def render_floating_onda(
   </div>
   <div class="onda-floating-orb">{svg}</div>
 </div>
-""".strip()
+"""
+    )
 
 
 def render_breathing_orb(cycles_done: int = 0, animated: bool = True) -> str:
     """Renderiza o guia visual de respiração 4 / 4 / 4 sem efeitos piscantes."""
-    ring_cls = "breathing-ring-outer breathing-active" if animated else "breathing-ring-outer"
+    ring_cls = (
+        "breathing-ring-outer breathing-active" if animated else "breathing-ring-outer"
+    )
     cycles_text = (
         f"{cycles_done} ciclo concluído"
         if cycles_done == 1
         else f"{cycles_done} ciclos concluídos"
     )
-    return f"""
+    return compact_html(
+        f"""
 <div class="breathing-ring-wrap">
   <div class="{ring_cls}" aria-hidden="true">
     <div class="breathing-ring-core">4 · 4 · 4</div>
@@ -265,4 +380,5 @@ def render_breathing_orb(cycles_done: int = 0, animated: bool = True) -> str:
     <span class="ressona-pill">{html.escape(cycles_text)}</span>
   </div>
 </div>
-""".strip()
+"""
+    )

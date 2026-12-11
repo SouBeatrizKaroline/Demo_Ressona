@@ -721,6 +721,82 @@ def build_custom_css(
     white-space: nowrap;
   }}
 
+  /* Faixa compacta de gamificação calma (HUD) */
+  .syntony-hud {{
+    background: {p['surface']};
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: {border_width} solid {p['border']};
+    border-radius: 18px;
+    padding: 0.72rem 1rem 0.78rem 1rem;
+    margin: 0.65rem 0 0.35rem 0;
+    box-shadow: {p['shadow_sm']};
+  }}
+
+  .syntony-hud-top {{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.42rem;
+  }}
+
+  .syntony-hud-title {{
+    display: flex;
+    align-items: center;
+    gap: 0.48rem;
+    font-size: 0.92em;
+    color: {p['text']};
+  }}
+
+  .hud-level-pill {{
+    display: inline-block;
+    background: linear-gradient(135deg, {p['accent_2']} 0%, {p['accent']} 100%);
+    color: {p['btn_text']} !important;
+    font-size: 0.76em;
+    font-weight: 800;
+    padding: 0.14rem 0.56rem;
+    border-radius: 999px;
+    letter-spacing: 0.01em;
+  }}
+
+  .hud-xp-text {{
+    font-size: 0.8em;
+    font-weight: 700;
+    color: {p['muted']};
+  }}
+
+  .hud-badges {{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.38rem;
+    margin-top: 0.12rem;
+  }}
+
+  .hud-badge {{
+    display: inline-flex;
+    align-items: center;
+    gap: 0.22rem;
+    font-size: 0.76em;
+    font-weight: 700;
+    padding: 0.18rem 0.62rem;
+    border-radius: 999px;
+    transition: transform 0.16s ease, background-color 0.2s ease;
+  }}
+
+  .hud-badge-on {{
+    background: {p['badge_bg']};
+    color: {p['badge_text']} !important;
+    border: 1px solid {p['accent']};
+  }}
+
+  .hud-badge-off {{
+    background: {p['surface_soft']};
+    color: {p['muted']} !important;
+    border: 1px solid {p['border']};
+    opacity: 0.78;
+  }}
+
   /* Jornada de Sintonia (gamificação calma) */
   .syntony-card {{
     background: {p['surface_soft']};
