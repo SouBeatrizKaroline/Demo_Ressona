@@ -46,7 +46,7 @@ from src.ui.styles import build_custom_css
 
 st.set_page_config(
     page_title="Ressona",
-    page_icon="data:image/svg+xml," + quote(render_onda_svg(mood="focado", size=64, animated=False)),
+    page_icon="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2056%2056%27%3E%3Crect%20width%3D%2756%27%20height%3D%2756%27%20rx%3D%2718%27%20fill%3D%27%23d7eee4%27%2F%3E%3Cpath%20d%3D%27M7%2034q1-15%2013-14c9%203%2011-13%2019-11%201%207-5%2012%201%2014%208%201%2011%206%2010%2013-2%2012-38%2014-43-2Z%27%20fill%3D%27%2365b6a7%27%20stroke%3D%27%23204c47%27%20stroke-width%3D%272.2%27%2F%3E%3Cpath%20d%3D%27M19%2031q2%204%205%200m10%200q2%204%205%200m-14%206q3%203%206%200%27%20fill%3D%27none%27%20stroke%3D%27%23204c47%27%20stroke-width%3D%272.5%27%20stroke-linecap%3D%27round%27%2F%3E%3C%2Fsvg%3E",
     layout="centered",
     initial_sidebar_state="collapsed",
 )
@@ -719,24 +719,27 @@ def main() -> None:
         "Equipe": _render_tab_team_plan,
         "Mapa calmo": _render_tab_calm_map,
     }
-    section = st.radio("O que você quer fazer?", list(sections), horizontal=True, key="section")
+    with st.container(key="navegacao"):
+        section = st.radio("O que você quer fazer?", list(sections), horizontal=True, key="section")
     titles = {
         "Meu acordo": "Combine como prefere trabalhar",
         "Tradutor": "Entenda uma mensagem",
         "Equipe": "Distribua as tarefas",
         "Mapa calmo": "Encontre um lugar por perto",
     }
-    st.subheader(titles[section])
-    sections[section]()
-    with st.popover("Onda", help="Abrir a mascote e escolher uma ajuda"):
-        _render_floating_mascot()
-        if st.button("Mostrar uma dica", key="onda_dica"):
-            st.session_state.onda_checkin = "tip"
-            st.session_state.onda_tip_idx += 1
-            st.rerun()
-        if st.button("Quero uma pausa", key="onda_pausa"):
-            st.session_state.pause_mode = True
-            st.rerun()
+    with st.container(key="painel_ativo"):
+        st.subheader(titles[section])
+        sections[section]()
+    with st.container(key="suporte_onda"):
+        with st.popover("Onda", help="Abrir a mascote e escolher uma ajuda"):
+            _render_floating_mascot()
+            if st.button("Mostrar uma dica", key="onda_dica"):
+                st.session_state.onda_checkin = "tip"
+                st.session_state.onda_tip_idx += 1
+                st.rerun()
+            if st.button("Quero uma pausa", key="onda_pausa"):
+                st.session_state.pause_mode = True
+                st.rerun()
 
 
 if __name__ == "__main__":
