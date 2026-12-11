@@ -1,56 +1,66 @@
-"""Estilos CSS limpos, calmos, responsivos e acessíveis (WCAG AAA) para o Ressona.
+"""Estilos CSS limpos, minimalistas, fluidos e acessíveis (WCAG AAA) para o Ressona.
 
-Inclui mascote Onda flutuante pela tela, botão sol/lua para alternância de
-tema, contraste garantido em todos os botões e animações suaves opcionais.
+Garante legibilidade alta em todos os widgets do Streamlit (inclusive no Modo
+Noturno: inputs, selects, menus, popovers, expanders, código e botões), respiro
+amplo no topo e mascote Onda flutuante e discreta.
 """
 
 from __future__ import annotations
 
 PALETTES = {
     "Modo Calmo": {
-        "bg": "#F7F9F8",
+        "bg": "#F6F8F7",
         "surface": "#FFFFFF",
-        "surface_soft": "#EDF4F1",
-        "mascot_bg": "#F3F1FA",
-        "text": "#1E302E",
-        "muted": "#516966",
-        "accent": "#2B6A64",
-        "accent_hover": "#21544F",
-        "border": "#D7E4DF",
-        "badge_bg": "#E4F1EC",
-        "badge_text": "#1E514C",
+        "surface_soft": "#ECF3F0",
+        "input_bg": "#FFFFFF",
+        "code_bg": "#EFF5F3",
+        "mascot_bg": "#F5F3FB",
+        "text": "#1B2D2B",
+        "muted": "#4F6663",
+        "accent": "#25635D",
+        "accent_hover": "#1C4E49",
+        "link": "#1D5B55",
+        "border": "#D5E2DD",
+        "badge_bg": "#E4F0EC",
+        "badge_text": "#1A4A45",
         "btn_text": "#FFFFFF",
-        "shadow": "rgba(29, 47, 45, 0.12)",
+        "shadow": "rgba(27, 45, 43, 0.08)",
     },
     "Alto Contraste (WCAG AAA)": {
         "bg": "#FFFFFF",
         "surface": "#FFFFFF",
-        "surface_soft": "#F1F7F6",
+        "surface_soft": "#F0F6F5",
+        "input_bg": "#FFFFFF",
+        "code_bg": "#F4F7F6",
         "mascot_bg": "#F3F2FC",
-        "text": "#0A1211",
-        "muted": "#1C2B29",
+        "text": "#091110",
+        "muted": "#182624",
         "accent": "#004D40",
-        "accent_hover": "#00352C",
-        "border": "#0A1211",
+        "accent_hover": "#00332A",
+        "link": "#004D40",
+        "border": "#091110",
         "badge_bg": "#E0F2F1",
-        "badge_text": "#00352C",
+        "badge_text": "#00332A",
         "btn_text": "#FFFFFF",
-        "shadow": "rgba(10, 18, 17, 0.20)",
+        "shadow": "rgba(9, 17, 16, 0.16)",
     },
     "Modo Noturno": {
-        "bg": "#131C1B",
-        "surface": "#1B2826",
-        "surface_soft": "#233432",
-        "mascot_bg": "#222436",
-        "text": "#EAF2F0",
-        "muted": "#B5C9C5",
-        "accent": "#6DB8AA",
-        "accent_hover": "#84C9BC",
-        "border": "#344D49",
-        "badge_bg": "#223A36",
-        "badge_text": "#CBEFE8",
-        "btn_text": "#0E1D1B",
-        "shadow": "rgba(0, 0, 0, 0.42)",
+        "bg": "#111918",
+        "surface": "#1A2624",
+        "surface_soft": "#223330",
+        "input_bg": "#1F2E2C",
+        "code_bg": "#182321",
+        "mascot_bg": "#212435",
+        "text": "#F1F7F6",
+        "muted": "#C4D6D2",
+        "accent": "#76C7B9",
+        "accent_hover": "#8ED6C9",
+        "link": "#8ED6C9",
+        "border": "#3A5450",
+        "badge_bg": "#233B37",
+        "badge_text": "#DCF5F0",
+        "btn_text": "#0C1917",
+        "shadow": "rgba(0, 0, 0, 0.45)",
     },
 }
 
@@ -60,7 +70,7 @@ def build_custom_css(
     large_font: bool = False,
     gentle_animations: bool = True,
 ) -> str:
-    """Retorna bloco <style> limpo, responsivo e com mascote flutuante."""
+    """Retorna bloco <style> minimalista, legível em todos os modos e responsivo."""
     p = PALETTES.get(visual_mode, PALETTES["Modo Calmo"])
     base_size = "18px" if large_font else "15.5px"
     border_width = "2px" if visual_mode == "Alto Contraste (WCAG AAA)" else "1px"
@@ -69,7 +79,7 @@ def build_custom_css(
         animation_css = """
   @keyframes ondaFloat {
     0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-6px); }
+    50% { transform: translateY(-5px); }
   }
   @keyframes ondaBreathe {
     0%, 100% { transform: scale(1.0); }
@@ -81,7 +91,7 @@ def build_custom_css(
     50% { opacity: 1.0; }
   }
   .onda-float {
-    animation: ondaFloat 4.8s ease-in-out infinite;
+    animation: ondaFloat 5s ease-in-out infinite;
   }
   .onda-breathe {
     animation: ondaBreathe 12s ease-in-out infinite;
@@ -109,83 +119,172 @@ def build_custom_css(
     box-sizing: border-box;
   }}
 
-  html, body, .stApp {{
+  html, body, .stApp, [data-testid="stAppViewContainer"] {{
     background-color: {p['bg']} !important;
     color: {p['text']} !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
     font-size: {base_size} !important;
+    line-height: 1.58 !important;
     overflow-x: hidden !important;
   }}
 
-  /* Respiro superior e inferior para não cortar nem colidir com a Onda flutuante */
+  [data-testid="stHeader"] {{
+    background-color: transparent !important;
+  }}
+
+  /* Respiro amplo no topo e no rodapé */
   .block-container {{
-    max-width: 800px !important;
-    padding-top: 3.5rem !important;
+    max-width: 740px !important;
+    padding-top: 4.5rem !important;
     padding-bottom: 7.5rem !important;
     padding-left: 1.25rem !important;
     padding-right: 1.25rem !important;
   }}
 
-  .stMarkdown, .stMarkdown p, .stMarkdown li, label, .stCaption {{
+  /* Legibilidade garantida em textos, rótulos, links e widgets no Modo Noturno */
+  .stMarkdown, .stMarkdown p, .stMarkdown li, .stMarkdown strong,
+  label, [data-testid="stWidgetLabel"] p, [data-testid="stCaptionContainer"],
+  [data-testid="stRadio"] label, [data-testid="stRadio"] p,
+  [data-testid="stCheckbox"] label, [data-testid="stCheckbox"] p {{
     color: {p['text']} !important;
   }}
 
+  [data-testid="stCaptionContainer"] p {{
+    color: {p['muted']} !important;
+  }}
+
+  a {{
+    color: {p['link']} !important;
+    font-weight: 600;
+  }}
+
+  /* Inputs, textareas e selectboxes legíveis em todos os modos */
+  input, textarea,
+  [data-baseweb="input"],
+  [data-baseweb="textarea"],
+  [data-baseweb="base-input"],
+  [data-baseweb="select"] > div {{
+    background-color: {p['input_bg']} !important;
+    color: {p['text']} !important;
+    border-color: {p['border']} !important;
+    border-radius: 10px !important;
+  }}
+
+  input::placeholder, textarea::placeholder {{
+    color: {p['muted']} !important;
+    opacity: 0.85 !important;
+  }}
+
+  [data-baseweb="select"] span,
+  [data-baseweb="select"] div,
+  [data-baseweb="select"] svg {{
+    color: {p['text']} !important;
+    fill: {p['text']} !important;
+  }}
+
+  /* Menus dropdown e corpo do Popover */
+  [data-baseweb="popover"],
+  [data-baseweb="menu"],
+  [role="listbox"],
+  [role="option"],
+  [data-testid="stPopoverBody"] {{
+    background-color: {p['surface']} !important;
+    color: {p['text']} !important;
+    border-color: {p['border']} !important;
+  }}
+
+  [role="option"]:hover,
+  [role="option"][aria-selected="true"] {{
+    background-color: {p['surface_soft']} !important;
+    color: {p['accent']} !important;
+  }}
+
+  /* Blocos de código (Cartão pronto / Resposta pronta) */
+  [data-testid="stCode"],
+  [data-testid="stCode"] pre,
+  [data-testid="stCode"] code {{
+    background-color: {p['code_bg']} !important;
+    color: {p['text']} !important;
+    border-radius: 12px !important;
+  }}
+
+  /* Expanders legíveis */
+  div[data-testid="stExpander"] {{
+    background-color: {p['surface']} !important;
+    border: {border_width} solid {p['border']} !important;
+    border-radius: 12px !important;
+  }}
+
+  div[data-testid="stExpander"] summary,
+  div[data-testid="stExpander"] summary p,
+  div[data-testid="stExpander"] summary svg {{
+    color: {p['text']} !important;
+    fill: {p['text']} !important;
+  }}
+
+  /* Marca limpa no topo */
   .ressona-brand {{
-    font-size: 1.72rem;
+    font-size: 1.6rem;
     font-weight: 700;
     color: {p['accent']} !important;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
     margin: 0;
-    line-height: 1.2;
+    line-height: 1.15;
   }}
 
-  .ressona-tagline {{
-    color: {p['muted']} !important;
-    font-size: 0.9em;
-    margin: 0.15rem 0 0 0;
+  .ressona-space-badge {{
+    display: inline-block;
+    font-size: 0.76em;
+    color: {p['badge_text']} !important;
+    background: {p['badge_bg']};
+    border-radius: 999px;
+    padding: 0.1rem 0.55rem;
+    margin-top: 0.2rem;
+    font-weight: 600;
   }}
 
-  /* Mascote Onda flutuante no canto inferior direito */
+  /* Mascote Onda flutuante e discreta no canto inferior direito */
   .onda-floating-dock {{
     position: fixed;
-    right: 22px;
-    bottom: 58px;
+    right: 18px;
+    bottom: 56px;
     z-index: 999;
     display: flex;
     align-items: flex-end;
-    gap: 0.65rem;
+    gap: 0.5rem;
     pointer-events: none;
-    max-width: 310px;
+    max-width: 265px;
   }}
 
   .onda-floating-bubble {{
     background: {p['mascot_bg']};
     border: {border_width} solid {p['border']};
-    border-radius: 18px 18px 4px 18px;
-    padding: 0.65rem 0.9rem;
-    box-shadow: 0 8px 24px {p['shadow']};
+    border-radius: 16px 16px 4px 16px;
+    padding: 0.5rem 0.75rem;
+    box-shadow: 0 6px 18px {p['shadow']};
   }}
 
   .onda-floating-title {{
     font-weight: 700;
-    font-size: 0.86em;
+    font-size: 0.8em;
     color: {p['accent']} !important;
-    margin-bottom: 0.15rem;
+    margin-bottom: 0.1rem;
   }}
 
   .onda-floating-msg {{
-    font-size: 0.82em;
+    font-size: 0.76em;
     color: {p['text']} !important;
-    line-height: 1.38;
+    line-height: 1.35;
   }}
 
   .onda-floating-orb {{
     flex: 0 0 auto;
-    width: 74px;
-    height: 74px;
+    width: 62px;
+    height: 62px;
     border-radius: 50%;
     background: {p['surface']};
     border: {border_width} solid {p['border']};
-    box-shadow: 0 8px 22px {p['shadow']};
+    box-shadow: 0 6px 16px {p['shadow']};
     display: flex;
     align-items: center;
     justify-content: center;
@@ -194,12 +293,12 @@ def build_custom_css(
   .onda-stage {{
     display: flex;
     align-items: center;
-    gap: 1.15rem;
+    gap: 1.1rem;
     background: {p['mascot_bg']};
     border: {border_width} solid {p['border']};
-    border-radius: 22px;
-    padding: 1.1rem 1.3rem;
-    margin: 0.85rem 0 1rem 0;
+    border-radius: 18px;
+    padding: 1.1rem 1.25rem;
+    margin: 0.75rem 0 1rem 0;
   }}
 
   .onda-avatar {{
@@ -214,15 +313,15 @@ def build_custom_css(
     background: {p['badge_bg']};
     color: {p['badge_text']} !important;
     border-radius: 999px;
-    padding: 0.15rem 0.65rem;
-    font-size: 0.78em;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.76em;
     font-weight: 700;
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.3rem;
   }}
 
   .onda-title {{
     font-weight: 700;
-    font-size: 1.05em;
+    font-size: 1.02em;
     color: {p['accent']} !important;
     margin: 0 0 0.2rem 0;
   }}
@@ -236,71 +335,65 @@ def build_custom_css(
   .calm-card {{
     background: {p['surface']};
     border: {border_width} solid {p['border']};
-    border-radius: 18px;
-    padding: 1.15rem 1.25rem;
-    margin-bottom: 0.9rem;
-  }}
-
-  .calm-card-soft {{
-    background: {p['surface_soft']};
-    border: {border_width} solid {p['border']};
-    border-radius: 16px;
-    padding: 0.95rem 1.15rem;
-    margin-bottom: 0.75rem;
+    border-radius: 14px;
+    padding: 1rem 1.15rem;
+    margin-bottom: 0.8rem;
   }}
 
   .ressona-pill {{
     display: inline-block;
     background: {p['badge_bg']};
     color: {p['badge_text']} !important;
-    border: 1px solid {p['border']};
     border-radius: 999px;
-    padding: 0.2rem 0.7rem;
-    font-size: 0.82em;
+    padding: 0.16rem 0.6rem;
+    font-size: 0.78em;
     font-weight: 600;
-    margin-right: 0.35rem;
-    margin-top: 0.45rem;
+    margin-right: 0.3rem;
+    margin-top: 0.35rem;
   }}
 
   .metric-box {{
     background: {p['surface']};
     border: {border_width} solid {p['border']};
-    border-radius: 16px;
-    padding: 0.95rem;
+    border-radius: 14px;
+    padding: 0.85rem;
     text-align: center;
-    margin-bottom: 0.55rem;
+    margin-bottom: 0.6rem;
   }}
 
   .metric-value {{
-    font-size: 1.5rem;
+    font-size: 1.38rem;
     font-weight: 700;
     color: {p['accent']} !important;
   }}
 
   .metric-label {{
-    font-size: 0.85em;
+    font-size: 0.82em;
     color: {p['muted']} !important;
   }}
 
   .pause-box {{
     background: {p['surface']};
     border: 2px solid {p['accent']};
-    border-radius: 20px;
-    padding: 1.25rem 1.35rem;
+    border-radius: 16px;
+    padding: 1.15rem 1.25rem;
     margin-bottom: 1rem;
   }}
 
-  /* Contraste garantido em TODOS os botões */
+  /* Botões limpos, refinados e com contraste garantido */
   .stButton > button,
   .stDownloadButton > button {{
     background-color: {p['accent']} !important;
     color: {p['btn_text']} !important;
     border: {border_width} solid {p['accent']} !important;
-    border-radius: 14px !important;
-    min-height: 46px !important;
-    padding: 0.45rem 0.9rem !important;
+    border-radius: 10px !important;
+    min-height: 40px !important;
+    padding: 0.35rem 0.8rem !important;
     font-weight: 600 !important;
+    font-size: 0.92em !important;
     width: 100%;
+    white-space: nowrap !important;
+    transition: background-color 0.18s ease, border-color 0.18s ease;
   }}
 
   .stButton > button *,
@@ -315,12 +408,12 @@ def build_custom_css(
 
   .stButton > button[kind="secondary"] {{
     background-color: {p['surface']} !important;
-    color: {p['accent']} !important;
+    color: {p['text']} !important;
     border: {border_width} solid {p['border']} !important;
   }}
 
   .stButton > button[kind="secondary"] * {{
-    color: {p['accent']} !important;
+    color: {p['text']} !important;
   }}
 
   .stButton > button[kind="secondary"]:hover {{
@@ -332,26 +425,35 @@ def build_custom_css(
     background-color: {p['surface']} !important;
     color: {p['text']} !important;
     border: {border_width} solid {p['border']} !important;
-    border-radius: 14px !important;
-    min-height: 46px !important;
+    border-radius: 10px !important;
+    min-height: 40px !important;
+    padding: 0.35rem 0.75rem !important;
     font-weight: 600 !important;
+    font-size: 0.92em !important;
     width: 100%;
+    white-space: nowrap !important;
   }}
 
-  div[data-testid="stPopover"] > button * {{
+  div[data-testid="stPopover"] > button *,
+  div[data-testid="stPopover"] > button svg {{
     color: {p['text']} !important;
+    fill: {p['text']} !important;
   }}
 
+  /* Abas limpas e leves */
   div[data-testid="stTabs"] [role="tablist"] {{
-    gap: 0.4rem;
+    gap: 0.25rem;
     flex-wrap: wrap;
-    margin-bottom: 0.75rem;
+    margin-top: 0.5rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid {p['border']};
+    padding-bottom: 0.25rem;
   }}
 
   div[data-testid="stTabs"] button {{
-    border-radius: 12px !important;
-    padding: 0.55rem 1rem !important;
-    min-height: 44px !important;
+    border-radius: 8px !important;
+    padding: 0.45rem 0.85rem !important;
+    min-height: 40px !important;
     font-weight: 600 !important;
     color: {p['muted']} !important;
     background: transparent !important;
@@ -360,18 +462,11 @@ def build_custom_css(
   div[data-testid="stTabs"] button[aria-selected="true"] {{
     background-color: {p['surface_soft']} !important;
     color: {p['accent']} !important;
-    border-bottom: 3px solid {p['accent']} !important;
-  }}
-
-  div[data-testid="stExpander"] {{
-    background-color: {p['surface']} !important;
-    border: {border_width} solid {p['border']} !important;
-    border-radius: 16px !important;
   }}
   {animation_css}
   @media (max-width: 768px) {{
     .block-container {{
-      padding-top: 3.1rem !important;
+      padding-top: 4rem !important;
       padding-bottom: 6.5rem !important;
       padding-left: 0.85rem !important;
       padding-right: 0.85rem !important;
@@ -380,18 +475,18 @@ def build_custom_css(
     .onda-floating-dock {{
       right: 12px;
       bottom: 52px;
-      max-width: 245px;
-      gap: 0.45rem;
+      max-width: 220px;
+      gap: 0.4rem;
     }}
 
     .onda-floating-orb {{
-      width: 58px;
-      height: 58px;
+      width: 52px;
+      height: 52px;
     }}
 
     .onda-floating-bubble {{
-      padding: 0.5rem 0.7rem;
-      font-size: 0.9em;
+      padding: 0.45rem 0.65rem;
+      font-size: 0.86em;
     }}
 
     .onda-stage {{
@@ -403,8 +498,8 @@ def build_custom_css(
 
     div[data-testid="stTabs"] button {{
       flex: 1 1 auto;
-      padding: 0.5rem 0.7rem !important;
-      font-size: 0.92em !important;
+      padding: 0.45rem 0.6rem !important;
+      font-size: 0.88em !important;
     }}
   }}
 </style>

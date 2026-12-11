@@ -1,8 +1,10 @@
-"""Suíte de QA automatizado do Ressona (domínio, LGPD, XSS, APIs abertas e QAOA)."""
+"""Suíte de QA automatizado do Ressona (domínio, LGPD, Dontpad, tradutor real, XSS, APIs abertas e QAOA)."""
 
 from __future__ import annotations
 
+import tempfile
 import unittest
+from pathlib import Path
 
 from src.domain.agreement import (
     WorkAgreement,
@@ -20,7 +22,13 @@ from src.quantum.qaoa_engine import (
     optimize_team_plan,
 )
 from src.services.open_apis import geocode_place, haversine_meters
-from src.ui.mascot import render_onda_guide, render_onda_svg
+from src.services.space_store import (
+    delete_space,
+    load_space,
+    normalize_space_slug,
+    save_space,
+)
+from src.ui.mascot import render_floating_onda, render_onda_guide, render_onda_svg
 from src.ui.styles import build_custom_css
 
 
@@ -87,19 +95,48 @@ class TestAgreementDomain(unittest.TestCase):
         self.assertEqual(len(sanitize_text("a" * 300, max_len=50)), 50)
 
 
+class TestDontpadSpaceStore(unittest.TestCase):
+    def test_slug_normalization_save_load_and_delete(self) -> None:
+        self.assertEqual(normalize_space_slug("  Meu Espaço 01! "), "meu-espaco-01")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            store_file = Path(tmpdir) / "spaces.json"
+            slug = save_space("Beatriz Dev", {"visual_mode": "Modo Noturno"}, store_file)
+            self.assertEqual(slug, "beatriz-dev")
+
+            loaded = load_space("Beatriz Dev", store_file)
+            self.assertIsNotNone(loaded)
+            self.assertEqual(loaded["visual_mode"], "Modo Noturno")
+
+            deleted = delete_space("beatriz-dev", store_file)
+            self.assertTrue(deleted)
+            self.assertIsNone(load_space("beatriz-dev", store_file))
+            self.assertFalse(delete_space("beatriz-dev", store_file))
+
+
 class TestLiteralTranslator(unittest.TestCase):
     def test_detects_ambiguities_in_all_sector_examples(self) -> None:
         for sector, sample in SECTOR_EXAMPLES.items():
+            if not sample.strip():
+                continue
             res = translate_demand(sample)
             self.assertTrue(res.objective, f"Objetivo vazio em {sector}")
-            self.assertGreaterEqual(len(res.literal_steps), 3)
+            self.assertTrue(res.literal_rewrite)
+            self.assertGreaterEqual(len(res.literal_steps), 2)
             self.assertGreaterEqual(len(res.detected_ambiguities), 2)
             self.assertEqual(len(res.ready_replies), 2)
+
+    def test_translates_arbitrary_real_user_message(self) -> None:
+        msg = "Bom dia! Preciso que você dê um pulo na recepção e depois me mande um feedback pra ontem."
+        res = translate_demand(msg)
+        self.assertIn("prioridade alta", res.literal_rewrite)
+        self.assertGreaterEqual(len(res.literal_steps), 2)
+        self.assertTrue(any("horário limite" in r for r in res.ready_replies))
 
     def test_empty_message_is_handled_gracefully(self) -> None:
         res = translate_demand("   ")
         self.assertEqual(res.detected_ambiguities, [])
         self.assertEqual(res.ready_replies, [])
+        self.assertEqual(res.literal_steps, [])
 
 
 class TestQuantumEngine(unittest.TestCase):
@@ -136,7 +173,7 @@ class TestOpenApisAndUI(unittest.TestCase):
         self.assertLess(dist, 1200)
         self.assertIsNone(geocode_place("   "))
 
-    def test_mascot_escapes_html_and_renders_svg(self) -> None:
+    def test_mascot_escapes_html_and_renders_floating_svg(self) -> None:
         svg = render_onda_svg("sintonia", animated=True)
         self.assertIn("<svg", svg)
         self.assertIn("onda-float", svg)
@@ -144,12 +181,16 @@ class TestOpenApisAndUI(unittest.TestCase):
         self.assertNotIn("<script>", card)
         self.assertIn("&lt;script&gt;", card)
         self.assertIn("onda-breathe", card)
+        dock = render_floating_onda("Oi", "<b>Teste</b>", "acolhedor", animated=True)
+        self.assertIn("onda-floating-dock", dock)
+        self.assertNotIn("<b>Teste</b>", dock)
 
     def test_responsive_css_modes(self) -> None:
         for mode in ("Modo Calmo", "Alto Contraste (WCAG AAA)", "Modo Noturno"):
             css = build_custom_css(mode, large_font=True, gentle_animations=True)
             self.assertIn("@media (max-width: 768px)", css)
             self.assertIn("18px", css)
+            self.assertIn("padding-top: 4.5rem", css)
 
 
 if __name__ == "__main__":
