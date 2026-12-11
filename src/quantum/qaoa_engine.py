@@ -11,7 +11,6 @@ from dataclasses import dataclass
 from typing import Dict, List, Tuple
 
 import numpy as np
-from scipy.optimize import minimize
 
 try:
     import qiskit
@@ -440,6 +439,8 @@ def optimize_team_plan(
             n_qubits, energies_no_offset, params[:p], params[p:]
         )
         return float(np.dot(probs, energies))
+
+    from scipy.optimize import minimize
 
     best_params = initial_guesses[0]
     best_energy = float("inf")
