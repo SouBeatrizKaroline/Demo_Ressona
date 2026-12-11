@@ -16,8 +16,8 @@ PALETTES = {
         "code_bg": "#EFF5F3",
         "mascot_bg": "#F5F3FB",
         "text": "#1B2D2B",
-        "muted": "#4F6663",
-        "accent": "#25635D",
+        "muted": "#344C48",
+        "accent": "#174E49",
         "accent_hover": "#1C4E49",
         "link": "#1D5B55",
         "border": "#D5E2DD",
@@ -79,11 +79,11 @@ def build_custom_css(
         animation_css = """
   @keyframes ondaFloat {
     0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-5px); }
+    50% { transform: translateY(-2px); }
   }
   @keyframes ondaBreathe {
     0%, 100% { transform: scale(1.0); }
-    33% { transform: scale(1.08); }
+    33% { transform: scale(1.035); }
     66% { transform: scale(1.08); }
   }
   @keyframes ondaStarGlow {
@@ -91,14 +91,14 @@ def build_custom_css(
     50% { opacity: 1.0; }
   }
   .onda-float {
-    animation: ondaFloat 5s ease-in-out infinite;
+    animation: ondaFloat 6s ease-in-out 1;
   }
   .onda-breathe {
     animation: ondaBreathe 12s ease-in-out infinite;
     transform-origin: center;
   }
   .onda-star-glow {
-    animation: ondaStarGlow 4s ease-in-out infinite;
+    animation: none;
   }
   @media (prefers-reduced-motion: reduce) {
     .onda-float, .onda-breathe, .onda-star-glow {
@@ -501,6 +501,19 @@ def build_custom_css(
       padding: 0.45rem 0.6rem !important;
       font-size: 0.88em !important;
     }}
+  }}
+  .st-key-cabecalho [data-testid="stHorizontalBlock"]:first-of-type {{
+    display: grid; grid-template-columns: minmax(0,1fr) repeat(3,minmax(40px,auto)) minmax(54px,auto);
+    align-items: center; gap: clamp(2px,1vw,12px);
+  }}
+  .st-key-cabecalho [data-testid="stColumn"] {{ width: 100% !important; min-width: 0 !important; }}
+  .st-key-cabecalho button {{ padding-inline: 4px !important; min-height: 44px !important; }}
+  .st-key-cabecalho [data-testid="stPopover"] button svg {{ display:none; }}
+  .ressona-space-badge {{ overflow-wrap:anywhere; }}
+  .onda-floating-dock {{ position:relative !important; inset:auto; margin:2rem 0 0 auto; }}
+  :focus-visible {{ outline:3px solid {p['link']} !important; outline-offset:2px; }}
+  @media (prefers-reduced-motion: reduce) {{
+    *, *::before, *::after {{ animation:none !important; transition:none !important; }}
   }}
 </style>
 """.strip()

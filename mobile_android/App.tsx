@@ -23,8 +23,8 @@ const PALETTES = {
     soft: "#EAF2EE",
     mascot: "#F1F0FA",
     text: "#1D2F2D",
-    muted: "#4A625F",
-    accent: "#2D6A65",
+    muted: "#344C48",
+    accent: "#174E49",
     border: "#CFE0DA",
     btnText: "#FFFFFF",
   },
@@ -58,36 +58,31 @@ const CHANNELS = [
   { id: "brief_sync", label: "Chamada curta com pauta prévia" },
 ];
 
-const SAMPLE_DEMAND =
-  "Oi! Dá uma olhada naquele relatório pra ontem, vê se dá um toque a mais e depois alinha com o pessoal.";
-
-function translateLiteral(text: string): { steps: string[]; reply: string } {
-  const clean = text.trim();
-  if (!clean) {
-    return {
-      steps: ["Cole uma mensagem acima para ver os passos literais."],
-      reply: "",
-    };
+function translateLiteral(text: string) {
+  const direct = text.trim()
+    .replace(/d[áê] uma olhada (?:no|na) /gi, "Revise ")
+    .replace(/d[áê] um pulo (?:no|na) /gi, "Vá até ")
+    .replace(/pra ontem/gi, "com prioridade")
+    .replace(/antes da call/gi, "antes da reunião");
+  const steps = direct.split(/(?:[.!?;\n]+|\s+e depois\s+|\s+em seguida\s+)/i)
+    .map(part => part.trim()).filter(Boolean);
+  const questions = [];
+  if (/pra ontem|urgente|quando puder/i.test(text) && !/\d{1,2}(?:h|:\d{2})/i.test(text)) {
+    questions.push("Até que dia e horário você precisa disso?");
   }
-  return {
-    steps: [
-      "1. Confirmar em 1 frase o que precisa estar pronto para considerar concluído.",
-      "2. Pedir dia e horário exatos de entrega e confirmar qual tarefa pode esperar.",
-      "3. Executar em bloco de foco e enviar o retorno por texto escrito.",
-    ],
-    reply:
-      "Recebi sua mensagem! Para eu entregar exatamente o que você precisa, pode confirmar o horário limite e o critério principal de conclusão?",
-  };
+  if (/toque a mais|capricha/i.test(text)) questions.push("O que devo mudar no resultado?");
+  if (/com o pessoal/i.test(text)) questions.push("Com quem devo falar?");
+  return { steps, reply: questions.join(" ") };
 }
 
 export default function App() {
   const [mode, setMode] = useState<VisualMode>("calmo");
   const [largeFont, setLargeFont] = useState(false);
-  const [gentleAnim, setGentleAnim] = useState(true);
+  const [gentleAnim, setGentleAnim] = useState(false);
   const [tab, setTab] = useState<TabKey>("acordo");
   const [name, setName] = useState("Você");
   const [channel, setChannel] = useState("async_text");
-  const [demand, setDemand] = useState(SAMPLE_DEMAND);
+  const [demand, setDemand] = useState("");
 
   const floatAnim = useRef(new Animated.Value(0)).current;
   const p = PALETTES[mode];
@@ -143,7 +138,7 @@ export default function App() {
                 Ressona
               </Text>
               <Text style={[styles.subtitle, { color: p.muted, fontSize: 14 * scale }]}>
-                Comunicação literal e combinados sem laudo para pessoas com TEA e equipes em sintonia.
+                Escolha como receber tarefas ou entenda uma mensagem.
               </Text>
             </View>
           </View>
@@ -215,10 +210,10 @@ export default function App() {
         {tab === "acordo" && (
           <View style={[styles.card, { backgroundColor: p.card, borderColor: p.border }]}>
             <Text style={[styles.sectionTitle, { color: p.accent, fontSize: 18 * scale }]}>
-              Meu Acordo (sem laudo / LGPD)
+              Meu acordo
             </Text>
             <Text style={[styles.label, { color: p.text, fontSize: 14 * scale }]}>
-              Como prefere ser chamado(a):
+              Qual nome você quer usar?
             </Text>
             <TextInput
               value={name}
@@ -251,7 +246,7 @@ export default function App() {
                 Cartão de {name || "Você"}:
               </Text>
               <Text style={{ color: p.text, marginTop: 4, fontSize: 14 * scale }}>
-                Prefiro receber tarefas via: {selectedChannelLabel}. Pauta escrita antes de reuniões e pausas sensoriais de 10 minutos quando necessário.
+                Prefiro receber tarefas via: {selectedChannelLabel}.
               </Text>
             </View>
           </View>
@@ -263,6 +258,9 @@ export default function App() {
               Tradutor Literal
             </Text>
             <TextInput
+              accessibilityLabel="Mensagem que você recebeu"
+              placeholder="Cole a mensagem que você recebeu"
+              placeholderTextColor={p.muted}
               multiline
               value={demand}
               onChangeText={setDemand}
@@ -285,7 +283,7 @@ export default function App() {
             {!!translated.reply && (
               <View style={[styles.summaryBox, { backgroundColor: p.soft, borderColor: p.border }]}>
                 <Text style={{ color: p.accent, fontWeight: "700", fontSize: 14 * scale }}>
-                  Resposta pronta sem masking:
+                  Pergunta para enviar
                 </Text>
                 <Text style={{ color: p.text, marginTop: 4, fontSize: 14 * scale }}>
                   {translated.reply}
