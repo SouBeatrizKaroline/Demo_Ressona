@@ -8,10 +8,13 @@ equipe otimizada nos bastidores e Mapa Calmo aberto.
 from __future__ import annotations
 
 import html
+import importlib
 from dataclasses import asdict
 
 import streamlit as st
 
+import src.ui.mascot as _mascot_mod
+import src.ui.styles as _styles_mod
 from src.domain.agreement import (
     CHANNEL_LABELS,
     FEEDBACK_LABELS,
@@ -39,13 +42,35 @@ from src.services.space_store import (
     normalize_space_slug,
     save_space,
 )
-from src.ui.mascot import (
-    ONDA_BOUNDARY_PHRASES,
-    get_onda_reaction,
-    render_floating_onda,
-    render_onda_guide,
+
+# Garante recarregamento limpo no hot-reload do Streamlit Cloud
+if not all(
+    hasattr(_mascot_mod, name)
+    for name in (
+        "ONDA_BOUNDARY_PHRASES",
+        "get_onda_reaction",
+        "render_floating_onda",
+        "render_onda_guide",
+    )
+):
+    _mascot_mod = importlib.reload(_mascot_mod)
+if not hasattr(_styles_mod, "build_custom_css"):
+    _styles_mod = importlib.reload(_styles_mod)
+
+ONDA_BOUNDARY_PHRASES = getattr(
+    _mascot_mod,
+    "ONDA_BOUNDARY_PHRASES",
+    (
+        "Vou entrar em foco por 45 minutos para entregar isso com calma e volto no chat logo depois.",
+        "Para eu fazer exatamente o que você precisa, pode confirmar o horário limite e o formato esperado?",
+        "Estou fazendo uma pausa curta de 10 minutos para recarregar e já retorno.",
+        "Prefiro receber os pontos principais por escrito antes da reunião para participar melhor.",
+    ),
 )
-from src.ui.styles import build_custom_css
+get_onda_reaction = _mascot_mod.get_onda_reaction
+render_floating_onda = _mascot_mod.render_floating_onda
+render_onda_guide = _mascot_mod.render_onda_guide
+build_custom_css = _styles_mod.build_custom_css
 
 st.set_page_config(
     page_title="Ressona",
