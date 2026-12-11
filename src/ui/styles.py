@@ -515,5 +515,28 @@ def build_custom_css(
   @media (prefers-reduced-motion: reduce) {{
     *, *::before, *::after {{ animation:none !important; transition:none !important; }}
   }}
+  .block-container {{ max-width: 900px !important; }}
+  .st-key-cabecalho {{ border-bottom:1px solid {p['border']}; padding-bottom:1rem; }}
+  .ressona-brand {{ font-family:Georgia,serif; font-weight:700; letter-spacing:-.055em; }}
+  .st-key-navegacao [role="radiogroup"] {{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); background:{p['surface_soft']}; padding:.35rem; border-radius:16px; gap:.3rem; }}
+  .st-key-navegacao [role="radiogroup"] label {{ position:relative; margin:0; padding:.6rem .25rem; min-height:44px; justify-content:center; border-radius:12px; cursor:pointer; }}
+  .st-key-navegacao [role="radiogroup"] label > div:first-child {{ position:absolute; opacity:0; }}
+  .st-key-navegacao label:has(input:checked) {{ background:{p['surface']}; box-shadow:inset 0 -3px {p['accent']}; font-weight:700; }}
+  .st-key-navegacao label:focus-within {{ outline:3px solid {p['link']}; }}
+  .st-key-painel_ativo {{ background:{p['surface']}; border:1px solid {p['border']}; border-radius:22px; padding:clamp(1rem,3.5vw,2.25rem); }}
+  .st-key-painel_ativo h3 {{ color:{p['text']}; font-family:Georgia,serif; font-weight:600; font-size:clamp(1.55rem,3vw,2rem); line-height:1.22; letter-spacing:-.035em; }}
+  .st-key-painel_ativo button {{ min-height:44px !important; white-space:normal !important; }}
+  .st-key-suporte_onda {{ position:fixed !important; z-index:90; right:max(16px,env(safe-area-inset-right)); bottom:max(16px,env(safe-area-inset-bottom)); width:max-content !important; }}
+  .st-key-suporte_onda [data-testid="stPopover"] > button {{ border:2px solid {p['accent']} !important; background:{p['surface']} !important; box-shadow:0 4px 16px {p['shadow']}; border-radius:32px !important; padding:4px 14px 4px 5px !important; gap:6px; }}
+  .st-key-suporte_onda [data-testid="stPopover"] > button::before {{ content:""; width:42px; height:42px; background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2056%2056%27%3E%3Crect%20width%3D%2756%27%20height%3D%2756%27%20rx%3D%2718%27%20fill%3D%27%23d7eee4%27%2F%3E%3Cpath%20d%3D%27M7%2034q1-15%2013-14c9%203%2011-13%2019-11%201%207-5%2012%201%2014%208%201%2011%206%2010%2013-2%2012-38%2014-43-2Z%27%20fill%3D%27%2365b6a7%27%20stroke%3D%27%23204c47%27%20stroke-width%3D%272.2%27%2F%3E%3Cpath%20d%3D%27M19%2031q2%204%205%200m10%200q2%204%205%200m-14%206q3%203%206%200%27%20fill%3D%27none%27%20stroke%3D%27%23204c47%27%20stroke-width%3D%272.5%27%20stroke-linecap%3D%27round%27%2F%3E%3C%2Fsvg%3E") center/contain no-repeat; }}
+  .st-key-suporte_onda button svg {{ display:none; }}
+  @media(max-width:1150px) {{
+    [data-testid="stMain"]:has(.st-key-suporte_onda) {{ height:calc(100dvh - 78px - env(safe-area-inset-bottom)); overflow-y:auto; }}
+    .st-key-suporte_onda {{ bottom:calc(10px + env(safe-area-inset-bottom)); }}
+  }}
+  @media(max-width:540px) {{
+    .st-key-navegacao [role="radiogroup"] {{ grid-template-columns:repeat(2,minmax(0,1fr)); }}
+    .st-key-painel_ativo {{ padding:1rem; border-radius:16px; }}
+  }}
 </style>
 """.strip()
