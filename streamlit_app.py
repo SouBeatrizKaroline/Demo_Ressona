@@ -1,8 +1,9 @@
 """Ressona: aplicativo web neuroinclusivo, enxuto e acessível para todas as pessoas.
 
-Interface calma e interativa com mascote Onda flutuante, acesso rápido estilo
-Dontpad com exclusão imediata (LGPD), Tradutor Literal real, organização de
-equipe otimizada nos bastidores e Mapa Calmo aberto.
+Interface calma e interativa com mascote Onda flutuante, Jornada de Sintonia
+sem pressão, acesso rápido estilo Dontpad com exclusão imediata (LGPD),
+Tradutor Literal real com checklist interativo, organização de equipe otimizada
+nos bastidores e Mapa Calmo aberto.
 """
 
 from __future__ import annotations
@@ -44,30 +45,27 @@ from src.services.space_store import (
 )
 
 # Garante recarregamento limpo no hot-reload do Streamlit Cloud
-if not all(
-    hasattr(_mascot_mod, name)
-    for name in (
-        "ONDA_BOUNDARY_PHRASES",
-        "get_onda_reaction",
-        "render_floating_onda",
-        "render_onda_guide",
-    )
-):
+_REQUIRED_MASCOT_ATTRS = (
+    "MICRO_WINS",
+    "MILESTONE_LABELS",
+    "ONDA_BOUNDARY_PHRASES",
+    "compute_syntony_progress",
+    "get_onda_reaction",
+    "render_breathing_orb",
+    "render_floating_onda",
+    "render_onda_guide",
+)
+if not all(hasattr(_mascot_mod, name) for name in _REQUIRED_MASCOT_ATTRS):
     _mascot_mod = importlib.reload(_mascot_mod)
 if not hasattr(_styles_mod, "build_custom_css"):
     _styles_mod = importlib.reload(_styles_mod)
 
-ONDA_BOUNDARY_PHRASES = getattr(
-    _mascot_mod,
-    "ONDA_BOUNDARY_PHRASES",
-    (
-        "Vou entrar em foco por 45 minutos para entregar isso com calma e volto no chat logo depois.",
-        "Para eu fazer exatamente o que você precisa, pode confirmar o horário limite e o formato esperado?",
-        "Estou fazendo uma pausa curta de 10 minutos para recarregar e já retorno.",
-        "Prefiro receber os pontos principais por escrito antes da reunião para participar melhor.",
-    ),
-)
+MICRO_WINS = _mascot_mod.MICRO_WINS
+MILESTONE_LABELS = _mascot_mod.MILESTONE_LABELS
+ONDA_BOUNDARY_PHRASES = _mascot_mod.ONDA_BOUNDARY_PHRASES
+compute_syntony_progress = _mascot_mod.compute_syntony_progress
 get_onda_reaction = _mascot_mod.get_onda_reaction
+render_breathing_orb = _mascot_mod.render_breathing_orb
 render_floating_onda = _mascot_mod.render_floating_onda
 render_onda_guide = _mascot_mod.render_onda_guide
 build_custom_css = _styles_mod.build_custom_css
@@ -127,6 +125,17 @@ def _default_agreement() -> WorkAgreement:
     )
 
 
+def _default_milestones() -> dict[str, bool]:
+    return {key: False for key in MILESTONE_LABELS}
+
+
+def _mark_milestone(key: str) -> None:
+    milestones = st.session_state.get("milestones")
+    if isinstance(milestones, dict) and key in milestones and not milestones[key]:
+        milestones[key] = True
+        _persist_active_space()
+
+
 def _persist_active_space() -> None:
     slug = st.session_state.get("active_space", "")
     if not slug:
@@ -137,6 +146,8 @@ def _persist_active_space() -> None:
         "visual_mode": st.session_state.visual_mode,
         "large_font": st.session_state.large_font,
         "gentle_animations": st.session_state.gentle_animations,
+        "milestones": st.session_state.get("milestones", _default_milestones()),
+        "micro_wins_count": int(st.session_state.get("micro_wins_count", 0)),
     }
     try:
         save_space(slug, payload)
@@ -163,6 +174,12 @@ def _apply_space_data(slug: str, data: dict) -> None:
         st.session_state.visual_mode = data["visual_mode"]
     st.session_state.large_font = bool(data.get("large_font", False))
     st.session_state.gentle_animations = bool(data.get("gentle_animations", True))
+    saved_ms = data.get("milestones")
+    if isinstance(saved_ms, dict):
+        st.session_state.milestones = {
+            key: bool(saved_ms.get(key, False)) for key in MILESTONE_LABELS
+        }
+    st.session_state.micro_wins_count = max(0, int(data.get("micro_wins_count", 0)))
     st.session_state.active_space = slug
 
 
@@ -172,14 +189,23 @@ def _init_state() -> None:
         "large_font": False,
         "gentle_animations": True,
         "pause_mode": False,
+        "pause_minutes": 10,
+        "breath_cycles": 0,
         "onda_checkin": "neutral",
         "onda_tip_idx": 0,
         "onda_phrase_idx": 0,
+        "last_micro_win": "",
+        "micro_wins_count": 0,
+        "milestones": _default_milestones(),
         "agreement_step": 1,
         "active_space": "",
         "demand_sector": "Digite sua própria mensagem",
         "demand_text": "",
+        "team_channel_w": 8,
+        "team_focus_w": 9,
+        "team_battery_w": 9,
         "map_query": "Recife, PE",
+        "map_filter": "Todos",
     }
     for key, val in defaults.items():
         if key not in st.session_state:
@@ -209,6 +235,39 @@ def _init_state() -> None:
 
         st.session_state.agreement = _default_agreement()
         st.session_state.loaded_from_link = False
+
+
+def _render_syntony_widget() -> None:
+    """Mostra a Jornada de Sintonia calma dentro do popover da Onda."""
+    done, total, level = compute_syntony_progress(st.session_state.milestones)
+    pct = int((done / max(1, total)) * 100)
+    wins = int(st.session_state.get("micro_wins_count", 0))
+    wins_suffix = f" · {wins} vitória(s)" if wins > 0 else ""
+
+    items_html = []
+    for key, label in MILESTONE_LABELS.items():
+        checked = bool(st.session_state.milestones.get(key, False))
+        mark = "✓" if checked else "○"
+        cls = "syntony-item-done" if checked else ""
+        items_html.append(f'<div class="{cls}">{mark} {html.escape(label)}</div>')
+
+    st.markdown(
+        f"""
+<div class="syntony-card">
+  <div class="syntony-head">
+    <span>{html.escape(level)}</span>
+    <span>{done}/{total}{html.escape(wins_suffix)}</span>
+  </div>
+  <div class="syntony-bar-track">
+    <div class="syntony-bar-fill" style="width:{pct}%;"></div>
+  </div>
+  <div class="syntony-list">
+    {''.join(items_html)}
+  </div>
+</div>
+""",
+        unsafe_allow_html=True,
+    )
 
 
 def _render_clean_header() -> None:
@@ -250,28 +309,48 @@ def _render_clean_header() -> None:
             st.rerun()
 
     with onda_col:
-        with st.popover("🌊", help="Conversar com a Onda", use_container_width=True):
+        with st.popover("🌊", help="Onda e Jornada de Sintonia", use_container_width=True):
+            _render_syntony_widget()
             st.markdown("**Como você está agora?**")
             r1, r2 = st.columns(2)
             with r1:
                 if st.button("Bem", key="onda_good_btn", type="secondary"):
                     st.session_state.onda_checkin = "good"
+                    _mark_milestone("cuidado")
                     st.rerun()
                 if st.button("Cansado(a)", key="onda_tired_btn", type="secondary"):
                     st.session_state.onda_checkin = "tired"
+                    _mark_milestone("cuidado")
                     st.rerun()
             with r2:
                 if st.button("Em foco", key="onda_focus_btn", type="secondary"):
                     st.session_state.onda_checkin = "focus"
+                    _mark_milestone("cuidado")
                     st.rerun()
                 if st.button("Pausa", key="onda_pause_btn", type="secondary"):
                     st.session_state.onda_checkin = "overloaded"
                     st.session_state.pause_mode = True
+                    _mark_milestone("cuidado")
                     st.rerun()
 
             if st.button("Nova dica da Onda", key="onda_tip_btn"):
                 st.session_state.onda_checkin = "tip"
                 st.session_state.onda_tip_idx += 1
+                st.rerun()
+
+            st.caption("Registrar pequena vitória (no seu ritmo):")
+            selected_win = st.selectbox(
+                "Pequena vitória",
+                options=list(MICRO_WINS),
+                label_visibility="collapsed",
+                key="onda_win_select",
+            )
+            if st.button("Celebrar vitória", key="onda_win_btn", type="secondary"):
+                st.session_state.onda_checkin = "win"
+                st.session_state.last_micro_win = selected_win
+                st.session_state.micro_wins_count += 1
+                _mark_milestone("cuidado")
+                _persist_active_space()
                 st.rerun()
 
             st.caption("Frase pronta para copiar:")
@@ -349,6 +428,8 @@ def _render_clean_header() -> None:
                         delete_space(current)
                         st.session_state.active_space = ""
                         st.session_state.agreement = _default_agreement()
+                        st.session_state.milestones = _default_milestones()
+                        st.session_state.micro_wins_count = 0
                         if "espaco" in st.query_params:
                             del st.query_params["espaco"]
                         st.rerun()
@@ -357,59 +438,115 @@ def _render_clean_header() -> None:
         label = "Sair" if st.session_state.pause_mode else "Pausa"
         if st.button(label, key="toggle_pause_btn", help="Fazer uma pausa rápida"):
             st.session_state.pause_mode = not st.session_state.pause_mode
+            if st.session_state.pause_mode:
+                _mark_milestone("cuidado")
             st.rerun()
 
 
 def _render_floating_mascot() -> None:
     ag: WorkAgreement = st.session_state.agreement
     anim = bool(st.session_state.gentle_animations)
+    done, total, _ = compute_syntony_progress(st.session_state.milestones)
     mood, _, title, message = get_onda_reaction(
         user_name=ag.preferred_name,
         battery=ag.daily_battery,
         checkin=st.session_state.onda_checkin,
         tip_index=st.session_state.onda_tip_idx,
+        micro_win=st.session_state.last_micro_win,
+        syntony_done=done,
     )
+    badge = f"{done}/{total}" if done > 0 else ""
     st.markdown(
-        render_floating_onda(title=title, message=message, mood=mood, animated=anim),
+        render_floating_onda(
+            title=title,
+            message=message,
+            mood=mood,
+            animated=anim,
+            stars=max(1, done),
+            syntony_badge=badge,
+        ),
         unsafe_allow_html=True,
     )
 
 
 def _render_pause_mode() -> None:
     anim = bool(st.session_state.gentle_animations)
+    done, _, _ = compute_syntony_progress(st.session_state.milestones)
     st.markdown(
         render_onda_guide(
             title="Respire junto com a Onda.",
-            message="Inspire até 4, segure 4 segundos e solte devagar até 4.",
+            message="Sem pressa. Acompanhe o círculo suave no seu próprio ritmo.",
             mood="pausa",
             animated=anim,
             tag="Modo Pausa",
+            stars=max(1, done),
         ),
         unsafe_allow_html=True,
     )
     st.markdown(
-        """
-<div class="pause-box">
-  <strong>Respiração 4 / 4 / 4</strong>
-  <ol style="margin-bottom:0;">
-    <li><strong>Inspire</strong> devagar (1, 2, 3, 4).</li>
-    <li><strong>Segure</strong> o ar com suavidade (1, 2, 3, 4).</li>
-    <li><strong>Solte</strong> relaxando os ombros (1, 2, 3, 4).</li>
-  </ol>
+        render_breathing_orb(
+            cycles_done=int(st.session_state.breath_cycles),
+            animated=anim,
+        ),
+        unsafe_allow_html=True,
+    )
+
+    c_b1, c_b2 = st.columns([1.4, 1.0])
+    with c_b1:
+        if st.button("Concluí 1 ciclo de respiração", key="breath_cycle_btn"):
+            st.session_state.breath_cycles += 1
+            _mark_milestone("cuidado")
+            st.rerun()
+    with c_b2:
+        if st.button("Voltar ao app", key="exit_pause_bottom", type="secondary"):
+            st.session_state.pause_mode = False
+            st.session_state.onda_checkin = "neutral"
+            st.rerun()
+
+    st.caption("Duração da pausa para o aviso da equipe:")
+    mins = st.radio(
+        "Duração da pausa",
+        options=[5, 10, 15],
+        format_func=lambda m: f"{m} minutos",
+        horizontal=True,
+        label_visibility="collapsed",
+        index=[5, 10, 15].index(st.session_state.pause_minutes),
+    )
+    st.session_state.pause_minutes = mins
+
+    st.caption("Aviso pronto para copiar:")
+    st.code(
+        f"Estou fazendo uma pausa curta de {mins} minutos para recarregar o foco e retorno em seguida.",
+        language=None,
+    )
+
+
+def _render_agreement_hero_card(ag: WorkAgreement) -> None:
+    """Exibe uma prévia visual elegante do Cartão de Combinados."""
+    note_html = (
+        f'<div class="agreement-hero-item"><span>Combinado extra</span>{html.escape(ag.personal_note)}</div>'
+        if ag.personal_note
+        else ""
+    )
+    st.markdown(
+        f"""
+<div class="agreement-hero-card">
+  <div class="agreement-hero-top">
+    <div class="agreement-hero-name">Cartão de {html.escape(ag.preferred_name)}</div>
+    <span class="ressona-pill">Energia hoje: {ag.daily_battery}%</span>
+  </div>
+  <div class="agreement-hero-grid">
+    <div class="agreement-hero-item"><span>Receber tarefas</span>{html.escape(CHANNEL_LABELS[ag.channel])}</div>
+    <div class="agreement-hero-item"><span>Reuniões</span>{html.escape(MEETING_LABELS[ag.meetings])}</div>
+    <div class="agreement-hero-item"><span>Foco e pausas</span>{html.escape(FOCUS_LABELS[ag.focus])}</div>
+    <div class="agreement-hero-item"><span>Retornos</span>{html.escape(FEEDBACK_LABELS[ag.feedback])}</div>
+    <div class="agreement-hero-item"><span>Mudança de prioridade</span>{html.escape(PRIORITY_LABELS[ag.priority_change])}</div>
+    {note_html}
+  </div>
 </div>
 """,
         unsafe_allow_html=True,
     )
-    st.caption("Aviso pronto para a equipe:")
-    st.code(
-        "Estou fazendo uma pausa curta de 10 minutos para recarregar o foco e retorno em seguida.",
-        language=None,
-    )
-
-    if st.button("Voltar", key="exit_pause_bottom"):
-        st.session_state.pause_mode = False
-        st.session_state.onda_checkin = "neutral"
-        st.rerun()
 
 
 def _render_tab_agreement() -> None:
@@ -500,23 +637,28 @@ def _render_tab_agreement() -> None:
         )
         if updated != st.session_state.agreement:
             st.session_state.agreement = updated
+            _mark_milestone("acordo")
             _persist_active_space()
 
         if st.button("Ver meu Cartão pronto", key="go_to_card_btn"):
+            _mark_milestone("acordo")
             st.session_state.agreement_step = 2
             st.rerun()
     else:
+        _mark_milestone("acordo")
+        _render_agreement_hero_card(ag)
         token = encode_agreement_token(ag)
         card_text = format_agreement_card_text(ag)
+        st.caption("Versão em texto para colar no chat ou e-mail:")
         st.code(card_text, language=None)
 
         c_a, c_b = st.columns(2)
         with c_a:
-            if st.button("Gerar link", key="save_query_btn"):
+            if st.button("Gerar link compartilhável", key="save_query_btn"):
                 st.query_params["acordo"] = token
-                st.success("Pronto! Copie o endereço lá em cima.")
+                st.success("Link pronto! Copie o endereço lá em cima.")
         with c_b:
-            if st.button("Editar", key="back_to_edit_btn", type="secondary"):
+            if st.button("Editar combinados", key="back_to_edit_btn", type="secondary"):
                 st.session_state.agreement_step = 1
                 st.rerun()
 
@@ -545,6 +687,8 @@ def _render_tab_translator() -> None:
     if not result.literal_steps:
         return
 
+    _mark_milestone("tradutor")
+
     st.markdown(
         f"""
 <div class="calm-card">
@@ -556,12 +700,22 @@ def _render_tab_translator() -> None:
         unsafe_allow_html=True,
     )
 
-    st.markdown("**Passos claros**")
-    for step in result.literal_steps:
-        st.markdown(f"- {step}")
+    st.markdown("**Passos claros (marque conforme concluir)**")
+    msg_sig = str(abs(hash(user_msg.strip())))[:8]
+    checked_count = 0
+    for idx, step_text in enumerate(result.literal_steps):
+        if st.checkbox(step_text, key=f"tr_step_{msg_sig}_{idx}"):
+            checked_count += 1
+
+    total_steps = len(result.literal_steps)
+    st.progress(checked_count / max(1, total_steps))
+    if checked_count == total_steps:
+        st.success(f"Tudo concluído ({checked_count}/{total_steps}). Bom trabalho no seu ritmo.")
+    else:
+        st.caption(f"Progresso: {checked_count} de {total_steps} passos concluídos.")
 
     if result.ready_replies:
-        st.markdown("**Resposta pronta**")
+        st.markdown("**Resposta pronta para enviar**")
         st.code(result.ready_replies[0], language=None)
 
     if result.detected_ambiguities:
@@ -578,13 +732,45 @@ def _render_tab_translator() -> None:
 def _render_tab_team_plan() -> None:
     ag: WorkAgreement = st.session_state.agreement
 
+    p1, p2, p3 = st.columns(3)
+    with p1:
+        if st.button("Dia equilibrado", key="preset_balanced", type="secondary"):
+            st.session_state.team_channel_w = 8
+            st.session_state.team_focus_w = 8
+            st.session_state.team_battery_w = 8
+            _mark_milestone("equipe")
+            st.rerun()
+    with p2:
+        if st.button("Foco profundo", key="preset_focus", type="secondary"):
+            st.session_state.team_channel_w = 9
+            st.session_state.team_focus_w = 10
+            st.session_state.team_battery_w = 7
+            _mark_milestone("equipe")
+            st.rerun()
+    with p3:
+        if st.button("Energia baixa", key="preset_low_energy", type="secondary"):
+            st.session_state.team_channel_w = 7
+            st.session_state.team_focus_w = 8
+            st.session_state.team_battery_w = 10
+            _mark_milestone("equipe")
+            st.rerun()
+
     c1, c2, c3 = st.columns(3)
     with c1:
-        channel_pref = st.slider("Contato", 1, 10, 8)
+        channel_pref = st.slider(
+            "Contato", 1, 10, int(st.session_state.team_channel_w), key="team_channel_w"
+        )
     with c2:
-        focus_pref = st.slider("Foco", 1, 10, 9)
+        focus_pref = st.slider(
+            "Foco", 1, 10, int(st.session_state.team_focus_w), key="team_focus_w"
+        )
     with c3:
-        battery_pref = st.slider("Energia", 1, 10, 9)
+        battery_pref = st.slider(
+            "Energia", 1, 10, int(st.session_state.team_battery_w), key="team_battery_w"
+        )
+
+    if (channel_pref, focus_pref, battery_pref) != (8, 9, 9):
+        _mark_milestone("equipe")
 
     result = _run_cached_plan(
         user_name=ag.preferred_name,
@@ -672,6 +858,18 @@ def _render_tab_calm_map() -> None:
 
     if search_clicked and place_query.strip():
         st.session_state.map_query = place_query.strip()
+        _mark_milestone("cuidado")
+
+    map_filter = st.radio(
+        "Filtrar locais",
+        options=["Todos", "Parques e praças", "Bibliotecas"],
+        horizontal=True,
+        label_visibility="collapsed",
+        index=["Todos", "Parques e praças", "Bibliotecas"].index(
+            st.session_state.map_filter
+        ),
+    )
+    st.session_state.map_filter = map_filter
 
     active_query = st.session_state.map_query.strip()
     if not active_query:
@@ -684,17 +882,27 @@ def _render_tab_calm_map() -> None:
         st.info("Não encontrei esse local agora. Tente informar bairro e cidade.")
         return
 
+    if map_filter == "Parques e praças":
+        filtered = [r for r in refuges if "biblioteca" not in r.category.lower()]
+    elif map_filter == "Bibliotecas":
+        filtered = [r for r in refuges if "biblioteca" in r.category.lower()]
+    else:
+        filtered = list(refuges)
+
     points = [{"lat": lat, "lon": lon}]
-    for ref in refuges:
+    for ref in filtered:
         points.append({"lat": ref.lat, "lon": ref.lon})
 
     st.map(points, zoom=13, use_container_width=True)
 
-    if not refuges:
-        st.caption(f"{display_name}. Nenhum parque ou biblioteca encontrado em 2 km.")
+    if not filtered:
+        st.caption(
+            f"{display_name}. Nenhum local encontrado nessa categoria em até 2 km."
+        )
         return
 
-    for ref in refuges:
+    st.caption(f"{len(filtered)} local(is) calmo(s) perto de {display_name}.")
+    for ref in filtered:
         st.markdown(
             f"""
 <div class="calm-card">

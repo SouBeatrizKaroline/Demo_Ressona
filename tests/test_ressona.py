@@ -28,7 +28,15 @@ from src.services.space_store import (
     normalize_space_slug,
     save_space,
 )
-from src.ui.mascot import render_floating_onda, render_onda_guide, render_onda_svg
+from src.ui.mascot import (
+    MICRO_WINS,
+    compute_syntony_progress,
+    get_onda_reaction,
+    render_breathing_orb,
+    render_floating_onda,
+    render_onda_guide,
+    render_onda_svg,
+)
 from src.ui.styles import build_custom_css
 
 
@@ -191,6 +199,29 @@ class TestOpenApisAndUI(unittest.TestCase):
             self.assertIn("@media (max-width: 768px)", css)
             self.assertIn("18px", css)
             self.assertIn("padding-top: 4.5rem", css)
+
+
+    def test_calm_gamification_syntony_and_breathing_orb(self) -> None:
+        done, total, level = compute_syntony_progress(
+            {"acordo": True, "tradutor": True, "equipe": False, "cuidado": False}
+        )
+        self.assertEqual(done, 2)
+        self.assertEqual(total, 4)
+        self.assertEqual(level, "Em sintonia")
+
+        mood, tag, title, msg = get_onda_reaction(
+            "Ana", 70, checkin="win", micro_win=MICRO_WINS[0], syntony_done=2
+        )
+        self.assertEqual(mood, "sintonia")
+        self.assertIn("Vitória", tag)
+        self.assertIn(MICRO_WINS[0], msg)
+
+        orb = render_breathing_orb(cycles_done=2, animated=True)
+        self.assertIn("breathing-active", orb)
+        self.assertIn("2 ciclos concluídos", orb)
+
+        svg4 = render_onda_svg("sintonia", animated=True, stars=4)
+        self.assertIn("M24 20", svg4)
 
 
 if __name__ == "__main__":

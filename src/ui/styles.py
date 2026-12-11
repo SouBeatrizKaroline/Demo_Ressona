@@ -135,18 +135,26 @@ def build_custom_css(
   .onda-star-glow {
     animation: ondaStarGlow 4s ease-in-out infinite;
   }
-  .calm-card, .metric-box, .live-preview-card {
+  @keyframes breathingExpand {
+    0%, 100% { transform: scale(0.92); opacity: 0.85; }
+    33% { transform: scale(1.12); opacity: 1.0; }
+    66% { transform: scale(1.12); opacity: 1.0; }
+  }
+  .breathing-active {
+    animation: breathingExpand 12s ease-in-out infinite;
+  }
+  .calm-card, .metric-box, .live-preview-card, .agreement-hero-card {
     animation: fadeSlideUp 0.25s ease-out;
   }
   @media (prefers-reduced-motion: reduce) {
-    .onda-float, .onda-breathe, .onda-star-glow, .calm-card, .metric-box, .live-preview-card {
+    .onda-float, .onda-breathe, .onda-star-glow, .breathing-active, .calm-card, .metric-box, .live-preview-card, .agreement-hero-card {
       animation: none !important;
     }
   }
 """
     else:
         animation_css = """
-  .onda-float, .onda-breathe, .onda-star-glow {
+  .onda-float, .onda-breathe, .onda-star-glow, .breathing-active {
     animation: none !important;
   }
 """
@@ -693,6 +701,183 @@ def build_custom_css(
     border: {border_width} solid {p['border']} !important;
     box-shadow: {p['shadow_md']} !important;
   }}
+  /* Cabeçalho da bolha da Onda e selo de sintonia */
+  .onda-floating-head {{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    margin-bottom: 0.14rem;
+  }}
+
+  .onda-mini-badge {{
+    display: inline-block;
+    background: {p['badge_bg']};
+    color: {p['badge_text']};
+    font-size: 0.72em;
+    font-weight: 700;
+    padding: 0.12rem 0.45rem;
+    border-radius: 999px;
+    white-space: nowrap;
+  }}
+
+  /* Jornada de Sintonia (gamificação calma) */
+  .syntony-card {{
+    background: {p['surface_soft']};
+    border: {border_width} solid {p['border']};
+    border-radius: 16px;
+    padding: 0.75rem 0.9rem;
+    margin-bottom: 0.75rem;
+  }}
+
+  .syntony-head {{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.42rem;
+    font-size: 0.88em;
+    font-weight: 700;
+    color: {p['text']};
+  }}
+
+  .syntony-bar-track {{
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: {p['surface_solid']};
+    border: 1px solid {p['border']};
+    overflow: hidden;
+    margin-bottom: 0.5rem;
+  }}
+
+  .syntony-bar-fill {{
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, {p['accent_2']} 0%, {p['accent']} 100%);
+    transition: width 0.35s ease;
+  }}
+
+  .syntony-list {{
+    display: flex;
+    flex-direction: column;
+    gap: 0.22rem;
+    font-size: 0.82em;
+    color: {p['muted']};
+  }}
+
+  .syntony-item-done {{
+    color: {p['text']};
+    font-weight: 600;
+  }}
+
+  /* Cartão visual de Combinados (prévia editorial) */
+  .agreement-hero-card {{
+    background: {p['surface']};
+    border: {border_width} solid {p['border']};
+    border-top: 4px solid {p['accent']};
+    border-radius: 20px;
+    padding: 1.15rem 1.25rem;
+    margin: 0.45rem 0 1rem 0;
+    box-shadow: {p['shadow_md']};
+  }}
+
+  .agreement-hero-top {{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.8rem;
+  }}
+
+  .agreement-hero-name {{
+    font-size: 1.16em;
+    font-weight: 800;
+    color: {p['text']};
+    letter-spacing: -0.02em;
+  }}
+
+  .agreement-hero-grid {{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.55rem 0.9rem;
+  }}
+
+  .agreement-hero-item {{
+    background: {p['surface_soft']};
+    border-radius: 13px;
+    padding: 0.58rem 0.78rem;
+    font-size: 0.88em;
+    color: {p['text']};
+  }}
+
+  .agreement-hero-item span {{
+    display: block;
+    font-size: 0.82em;
+    font-weight: 700;
+    color: {p['muted']};
+    margin-bottom: 0.12rem;
+  }}
+
+  /* Respiração guiada 4 / 4 / 4 no Modo Pausa */
+  .breathing-ring-wrap {{
+    display: flex;
+    align-items: center;
+    gap: 1.15rem;
+    background: {p['surface']};
+    border: {border_width} solid {p['border']};
+    border-radius: 20px;
+    padding: 1.05rem 1.25rem;
+    margin: 0.65rem 0 0.95rem 0;
+    box-shadow: {p['shadow_sm']};
+  }}
+
+  .breathing-ring-outer {{
+    width: 84px;
+    height: 84px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: radial-gradient(circle, {p['badge_bg']} 0%, {p['surface_soft']} 72%);
+    border: 2px solid {p['accent']};
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 0 6px {p['accent_ring']};
+  }}
+
+  .breathing-ring-core {{
+    font-weight: 800;
+    font-size: 0.86em;
+    color: {p['accent']};
+    letter-spacing: 0.02em;
+  }}
+
+  .breathing-copy {{
+    flex: 1 1 auto;
+    min-width: 0;
+  }}
+
+  /* Barras de progresso e checkboxes com estética orgânica */
+  [data-testid="stProgress"] > div > div > div {{
+    background: linear-gradient(90deg, {p['accent_2']} 0%, {p['accent']} 100%) !important;
+    border-radius: 999px !important;
+  }}
+
+  [data-testid="stCheckbox"] {{
+    background: {p['surface']};
+    border: {border_width} solid {p['border']};
+    border-radius: 14px;
+    padding: 0.45rem 0.78rem;
+    margin-bottom: 0.42rem;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+  }}
+
+  [data-testid="stCheckbox"]:hover {{
+    border-color: {p['accent']};
+    background: {p['surface_hover']};
+  }}
+
   {animation_css}
   @media (max-width: 768px) {{
     .block-container {{
