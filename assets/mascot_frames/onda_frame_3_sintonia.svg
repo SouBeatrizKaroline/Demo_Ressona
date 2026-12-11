@@ -1,0 +1,12 @@
+<svg width="256" height="256" viewBox="0 0 110 110" role="img" aria-label="Onda frame 3: em sintonia" xmlns="http://www.w3.org/2000/svg">
+  <rect width="110" height="110" rx="24" fill="#F6F8F6"/>
+  <ellipse cx="55" cy="66" rx="45" ry="15" transform="rotate(-18 55 66)" fill="none" stroke="#5A879C" stroke-width="2.6" opacity="0.9"/>
+  <path d="M55 14 C48 24, 31 37, 31 56 C23 61, 21 74, 30 82 C36 87, 44 86, 48 84 C52 89, 61 89, 66 84 C71 87, 80 86, 84 80 C91 72, 88 59, 79 55 C79 37, 63 24, 55 14 Z" fill="#6EA398"/>
+  <ellipse cx="38" cy="57" rx="4.8" ry="2.8" fill="#F2B8B5" opacity="0.92"/>
+  <ellipse cx="72" cy="57" rx="4.8" ry="2.8" fill="#F2B8B5" opacity="0.92"/>
+  <path d="M40 52 Q44 47 48 52" fill="none" stroke="#1E4A46" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M62 52 Q66 47 70 52" fill="none" stroke="#1E4A46" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M49 58 Q55 64 61 58" fill="none" stroke="#1E4A46" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M90 38 L92.6 44.6 L99 47 L92.6 49.4 L90 56 L87.4 49.4 L81 47 L87.4 44.6 Z" fill="#C48A2C"/>
+  <path d="M22 30 L23.5 33.5 L27 35 L23.5 36.5 L22 40 L20.5 36.5 L17 35 L20.5 33.5 Z" fill="#C48A2C" opacity="0.75"/>
+</svg>
