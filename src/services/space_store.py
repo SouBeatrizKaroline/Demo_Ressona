@@ -9,12 +9,16 @@ from __future__ import annotations
 
 import json
 import re
+import os
+import sqlite3
 import tempfile
+from contextlib import closing, contextmanager
 import unicodedata
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-DEFAULT_STORE_PATH = Path(tempfile.gettempdir()) / "ressona_dontpad_spaces.json"
+DEFAULT_STORE_PATH = Path(os.getenv("RESSONA_DB_PATH", "data/ressona.sqlite3"))
+LEGACY_PATH = Path(tempfile.gettempdir()) / "ressona_dontpad_spaces.json"
 
 
 def normalize_space_slug(raw: str) -> str:
@@ -29,63 +33,47 @@ def normalize_space_slug(raw: str) -> str:
     return slug[:40]
 
 
-def _read_all(store_path: Path) -> Dict[str, Dict[str, Any]]:
-    if not store_path.exists():
-        return {}
-    try:
-        raw = store_path.read_text(encoding="utf-8")
-        data = json.loads(raw)
-        return data if isinstance(data, dict) else {}
-    except Exception:
-        return {}
+@contextmanager
+def _database(store_path):
+    path = Path(store_path or DEFAULT_STORE_PATH)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(path, timeout=10)) as db, db:
+        db.execute("PRAGMA secure_delete=ON")
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("CREATE TABLE IF NOT EXISTS spaces (name TEXT PRIMARY KEY, payload TEXT NOT NULL, expires REAL)")
+        if store_path is None and LEGACY_PATH.exists():
+            legacy = json.loads(LEGACY_PATH.read_text(encoding="utf-8"))
+            for name, payload in legacy.items():
+                db.execute("INSERT OR IGNORE INTO spaces VALUES (?, ?, NULL)", (name, json.dumps(payload)))
+            db.commit()
+            LEGACY_PATH.unlink(missing_ok=True)
+            db.execute("BEGIN IMMEDIATE")
+        db.execute("DELETE FROM spaces WHERE expires <= unixepoch()")
+        yield db
 
 
-def _write_all(store_path: Path, data: Dict[str, Dict[str, Any]]) -> None:
-    store_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = store_path.with_suffix(".tmp")
-    tmp_path.write_text(
-        json.dumps(data, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-    tmp_path.replace(store_path)
-
-
-def load_space(
-    slug: str, store_path: Optional[Path] = None
-) -> Optional[Dict[str, Any]]:
-    """Carrega os dados salvos de um espaço estilo Dontpad, se existir."""
+def load_space(slug: str, store_path: Optional[Path] = None) -> Optional[Dict[str, Any]]:
     clean = normalize_space_slug(slug)
     if len(clean) < 2:
         return None
-    path = store_path or DEFAULT_STORE_PATH
-    all_spaces = _read_all(path)
-    entry = all_spaces.get(clean)
-    return entry if isinstance(entry, dict) else None
+    with _database(store_path) as db:
+        row = db.execute("SELECT payload FROM spaces WHERE name=?", (clean,)).fetchone()
+        return json.loads(row[0]) if row else None
 
 
-def save_space(
-    slug: str, payload: Dict[str, Any], store_path: Optional[Path] = None
-) -> str:
-    """Salva ou atualiza um espaço estilo Dontpad e retorna o slug normalizado."""
+def save_space(slug: str, payload: Dict[str, Any], store_path: Optional[Path] = None) -> str:
     clean = normalize_space_slug(slug)
     if len(clean) < 2:
         raise ValueError("Escolha um nome de espaço com pelo menos 2 letras ou números.")
-    path = store_path or DEFAULT_STORE_PATH
-    all_spaces = _read_all(path)
-    all_spaces[clean] = payload
-    _write_all(path, all_spaces)
+    days = max(0, int(os.getenv("RESSONA_TTL_DAYS", "0")))
+    with _database(store_path) as db:
+        db.execute(
+            "INSERT OR REPLACE INTO spaces VALUES (?, ?, CASE WHEN ? > 0 THEN unixepoch() + ? END)",
+            (clean, json.dumps(payload, ensure_ascii=False), days, days * 86400),
+        )
     return clean
 
 
 def delete_space(slug: str, store_path: Optional[Path] = None) -> bool:
-    """Exclui permanentemente um espaço salvo (LGPD)."""
-    clean = normalize_space_slug(slug)
-    if not clean:
-        return False
-    path = store_path or DEFAULT_STORE_PATH
-    all_spaces = _read_all(path)
-    if clean not in all_spaces:
-        return False
-    del all_spaces[clean]
-    _write_all(path, all_spaces)
-    return True
+    with _database(store_path) as db:
+        return db.execute("DELETE FROM spaces WHERE name=?", (normalize_space_slug(slug),)).rowcount > 0
