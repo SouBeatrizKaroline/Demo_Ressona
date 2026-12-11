@@ -32,6 +32,7 @@ from src.quantum.qaoa_engine import (
     default_team_scenario,
     optimize_team_plan,
 )
+from src.services.open_apis import find_calm_refuges, geocode_place
 from src.ui.mascot import render_onda_guide, render_onda_svg
 from src.ui.styles import build_custom_css
 
@@ -67,6 +68,16 @@ def _run_cached_qaoa(
         nisq_noise_rate=nisq_noise,
     )
     return optimize_team_plan(members, tasks, weights)
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def _search_refuges_cached(place_query: str):
+    geo = geocode_place(place_query)
+    if not geo:
+        return None, []
+    lat, lon, display_name = geo
+    refuges = find_calm_refuges(lat, lon, radius_m=1800, limit=5)
+    return display_name, refuges
 
 
 def _init_state() -> None:
@@ -160,6 +171,38 @@ def _render_pause_mode() -> None:
         "Estou fazendo uma pausa curta de 10 minutos para recarregar o foco e retorno em seguida.",
         language=None,
     )
+
+    with st.expander(
+        "Encontrar um espaço calmo perto de mim (OpenStreetMap aberto)",
+        expanded=False,
+    ):
+        st.caption(
+            "Consulta gratuita via APIs públicas Nominatim e Overpass (parques, jardins e bibliotecas reais, sem rastrear seu GPS)."
+        )
+        place_query = st.text_input(
+            "Digite seu bairro ou cidade",
+            placeholder="Ex.: Boa Viagem, Recife ou Avenida Paulista, São Paulo",
+            key="refuge_place_input",
+        )
+        if st.button("Buscar espaços calmos", key="search_refuges_btn") and place_query.strip():
+            with st.spinner("Consultando mapas abertos..."):
+                display_name, refuges = _search_refuges_cached(place_query.strip())
+            if not display_name:
+                st.info(
+                    "Não foi possível localizar esse endereço agora. Tente incluir cidade e estado."
+                )
+            elif not refuges:
+                st.info(
+                    f"Localização encontrada ({display_name}), mas não retornou parques ou bibliotecas cadastrados nesse raio."
+                )
+            else:
+                st.success(f"Espaços públicos calmos próximos a: {display_name}")
+                for ref in refuges:
+                    st.markdown(
+                        f"- **{ref.name}** ({ref.category}, cerca de {ref.distance_m} m) | "
+                        f"[Abrir no OpenStreetMap]({ref.osm_url})"
+                    )
+
     if st.button("Voltar para o aplicativo", key="exit_pause_bottom"):
         st.session_state.pause_mode = False
         st.rerun()

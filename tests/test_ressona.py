@@ -1,4 +1,4 @@
-"""Suíte de QA automatizado do Ressona (domínio, LGPD, XSS, tradutor e QAOA)."""
+"""Suíte de QA automatizado do Ressona (domínio, LGPD, XSS, APIs abertas e QAOA)."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ from src.quantum.qaoa_engine import (
     default_team_scenario,
     optimize_team_plan,
 )
+from src.services.open_apis import geocode_place, haversine_meters
 from src.ui.mascot import render_onda_guide, render_onda_svg
 from src.ui.styles import build_custom_css
 
@@ -127,17 +128,26 @@ class TestQuantumEngine(unittest.TestCase):
             optimize_team_plan([], [])
 
 
-class TestUIHelpers(unittest.TestCase):
+class TestOpenApisAndUI(unittest.TestCase):
+    def test_haversine_and_empty_geocode(self) -> None:
+        self.assertEqual(haversine_meters(-8.05, -34.88, -8.05, -34.88), 0)
+        dist = haversine_meters(-8.05, -34.88, -8.06, -34.88)
+        self.assertGreater(dist, 1000)
+        self.assertLess(dist, 1200)
+        self.assertIsNone(geocode_place("   "))
+
     def test_mascot_escapes_html_and_renders_svg(self) -> None:
-        svg = render_onda_svg("sintonia")
+        svg = render_onda_svg("sintonia", animated=True)
         self.assertIn("<svg", svg)
-        card = render_onda_guide("<script>x</script>", "Oi", "pausa")
+        self.assertIn("onda-float", svg)
+        card = render_onda_guide("<script>x</script>", "Oi", "pausa", animated=True)
         self.assertNotIn("<script>", card)
         self.assertIn("&lt;script&gt;", card)
+        self.assertIn("onda-breathe", card)
 
     def test_responsive_css_modes(self) -> None:
         for mode in ("Modo Calmo", "Alto Contraste (WCAG AAA)", "Modo Noturno"):
-            css = build_custom_css(mode, large_font=True)
+            css = build_custom_css(mode, large_font=True, gentle_animations=True)
             self.assertIn("@media (max-width: 768px)", css)
             self.assertIn("18px", css)
 

@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "Ressona",
+    "slug": "ressona-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F6F8F6",
+    "android": {
+      "package": "com.ressona.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#F6F8F6"
+      }
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.ressona.app"
+    }
+  }
+}
