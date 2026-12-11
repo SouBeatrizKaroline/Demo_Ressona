@@ -1,0 +1,146 @@
+"""Suíte de QA automatizado do Ressona (domínio, LGPD, XSS, tradutor e QAOA)."""
+
+from __future__ import annotations
+
+import unittest
+
+from src.domain.agreement import (
+    WorkAgreement,
+    build_manager_microactions,
+    contains_clinical_disclosure,
+    decode_agreement_token,
+    encode_agreement_token,
+    format_agreement_card_text,
+    sanitize_text,
+)
+from src.domain.translator import SECTOR_EXAMPLES, translate_demand
+from src.quantum.qaoa_engine import (
+    OptimizationWeights,
+    default_team_scenario,
+    optimize_team_plan,
+)
+from src.ui.mascot import render_onda_guide, render_onda_svg
+from src.ui.styles import build_custom_css
+
+
+class TestAgreementDomain(unittest.TestCase):
+    def test_base64url_roundtrip_and_sanitization(self) -> None:
+        original = WorkAgreement(
+            preferred_name="<b>Ana</b>",
+            channel="async_text",
+            meetings="agenda_before",
+            focus="deep_blocks",
+            feedback="literal_written",
+            priority_change="explicit_tradeoff",
+            daily_battery=80,
+            personal_note="Prefiro pausas de 10 min <script>alert(1)</script>",
+        )
+        token = encode_agreement_token(original)
+        decoded = decode_agreement_token(token)
+
+        self.assertEqual(decoded.preferred_name, "Ana")
+        self.assertEqual(decoded.channel, "async_text")
+        self.assertEqual(decoded.daily_battery, 80)
+        self.assertNotIn("<script>", decoded.personal_note)
+
+    def test_invalid_token_raises_cleanly(self) -> None:
+        with self.assertRaises(Exception):
+            decode_agreement_token("%%%token_invalido%%%")
+
+    def test_battery_bounds_are_clamped(self) -> None:
+        ag_low = WorkAgreement(
+            preferred_name="Teste",
+            channel="async_text",
+            meetings="agenda_before",
+            focus="deep_blocks",
+            feedback="literal_written",
+            priority_change="explicit_tradeoff",
+            daily_battery=5,
+        )
+        decoded = decode_agreement_token(encode_agreement_token(ag_low))
+        self.assertEqual(decoded.daily_battery, 20)
+
+    def test_clinical_disclosure_warning(self) -> None:
+        self.assertTrue(contains_clinical_disclosure("Tenho laudo e CID"))
+        self.assertFalse(contains_clinical_disclosure("Prefiro pauta escrita antes"))
+
+    def test_manager_microactions_and_card_text(self) -> None:
+        ag = WorkAgreement(
+            preferred_name="Beatriz",
+            channel="visual_board",
+            meetings="camera_optional",
+            focus="sensory_pause",
+            feedback="step_by_step",
+            priority_change="advance_notice",
+            daily_battery=70,
+        )
+        guide = build_manager_microactions(ag)
+        self.assertEqual(len(guide["weekly_actions"]), 3)
+        self.assertEqual(len(guide["milestones_30_60_90"]), 3)
+        card = format_agreement_card_text(ag)
+        self.assertIn("Beatriz", card)
+        self.assertIn("70%", card)
+
+    def test_sanitize_truncates_and_strips_html(self) -> None:
+        self.assertEqual(sanitize_text("  <i>Oi</i>   mundo  "), "Oi mundo")
+        self.assertEqual(len(sanitize_text("a" * 300, max_len=50)), 50)
+
+
+class TestLiteralTranslator(unittest.TestCase):
+    def test_detects_ambiguities_in_all_sector_examples(self) -> None:
+        for sector, sample in SECTOR_EXAMPLES.items():
+            res = translate_demand(sample)
+            self.assertTrue(res.objective, f"Objetivo vazio em {sector}")
+            self.assertGreaterEqual(len(res.literal_steps), 3)
+            self.assertGreaterEqual(len(res.detected_ambiguities), 2)
+            self.assertEqual(len(res.ready_replies), 2)
+
+    def test_empty_message_is_handled_gracefully(self) -> None:
+        res = translate_demand("   ")
+        self.assertEqual(res.detected_ambiguities, [])
+        self.assertEqual(res.ready_replies, [])
+
+
+class TestQuantumEngine(unittest.TestCase):
+    def test_qaoa_optimizes_team_plan_and_exports_qasm(self) -> None:
+        members, tasks = default_team_scenario(
+            user_name="Você", user_channel="async_text", user_battery=70
+        )
+        weights = OptimizationWeights(qaoa_layers=2, max_iterations=45)
+        result = optimize_team_plan(members, tasks, weights)
+
+        self.assertEqual(result.num_qubits, 9)
+        self.assertEqual(len(result.assignments), 3)
+        self.assertLessEqual(result.quantum_friction, result.naive_friction)
+        self.assertGreater(result.friction_reduction_pct, 0.0)
+        self.assertGreaterEqual(result.approximation_ratio, 0.9)
+        self.assertIn("OPENQASM", result.openqasm3)
+
+        total_task_effort = sum(t.effort_points for t in tasks)
+        total_member_effort = sum(
+            int(v["effort"]) for v in result.member_loads.values()
+        )
+        self.assertEqual(total_task_effort, total_member_effort)
+
+    def test_empty_inputs_raise_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            optimize_team_plan([], [])
+
+
+class TestUIHelpers(unittest.TestCase):
+    def test_mascot_escapes_html_and_renders_svg(self) -> None:
+        svg = render_onda_svg("sintonia")
+        self.assertIn("<svg", svg)
+        card = render_onda_guide("<script>x</script>", "Oi", "pausa")
+        self.assertNotIn("<script>", card)
+        self.assertIn("&lt;script&gt;", card)
+
+    def test_responsive_css_modes(self) -> None:
+        for mode in ("Modo Calmo", "Alto Contraste (WCAG AAA)", "Modo Noturno"):
+            css = build_custom_css(mode, large_font=True)
+            self.assertIn("@media (max-width: 768px)", css)
+            self.assertIn("18px", css)
+
+
+if __name__ == "__main__":
+    unittest.main()
