@@ -1,66 +1,97 @@
-"""Estilos CSS limpos, minimalistas, fluidos e acessíveis (WCAG AAA) para o Ressona.
+"""Sistema de design web moderno em Python para o Ressona.
 
-Garante legibilidade alta em todos os widgets do Streamlit (inclusive no Modo
-Noturno: inputs, selects, menus, popovers, expanders, código e botões), respiro
-amplo no topo e mascote Onda flutuante e discreta.
+Transforma a interface Streamlit em um aplicativo web autoral, calmo e
+minimalista: fundo orgânico suave, cartões com profundidade leve, abas em
+pílula segmentada, botões táteis com microanimação, controles sem vermelho
+padrão e legibilidade garantida nos 3 modos visuais (Modo Calmo, Alto
+contraste e Modo Noturno).
 """
 
 from __future__ import annotations
 
 PALETTES = {
     "Modo Calmo": {
-        "bg": "#F6F8F7",
-        "surface": "#FFFFFF",
-        "surface_soft": "#ECF3F0",
+        "bg": "#F2F6F5",
+        "bg_gradient": (
+            "radial-gradient(circle at 12% 8%, rgba(110, 163, 152, 0.16) 0%, transparent 42%), "
+            "radial-gradient(circle at 88% 18%, rgba(164, 152, 212, 0.12) 0%, transparent 40%), "
+            "linear-gradient(180deg, #F6F9F8 0%, #EFF4F2 100%)"
+        ),
+        "surface": "rgba(255, 255, 255, 0.92)",
+        "surface_solid": "#FFFFFF",
+        "surface_soft": "#E7F0ED",
+        "surface_hover": "#DDEAE6",
         "input_bg": "#FFFFFF",
-        "code_bg": "#EFF5F3",
-        "mascot_bg": "#F5F3FB",
-        "text": "#1B2D2B",
-        "muted": "#344C48",
-        "accent": "#174E49",
-        "accent_hover": "#1C4E49",
-        "link": "#1D5B55",
-        "border": "#D5E2DD",
-        "badge_bg": "#E4F0EC",
-        "badge_text": "#1A4A45",
+        "code_bg": "#EDF4F2",
+        "mascot_bg": "rgba(255, 255, 255, 0.94)",
+        "text": "#152624",
+        "muted": "#506966",
+        "accent": "#1F625B",
+        "accent_2": "#2C7D74",
+        "accent_hover": "#174E48",
+        "accent_ring": "rgba(31, 98, 91, 0.22)",
+        "link": "#185851",
+        "border": "rgba(31, 98, 91, 0.14)",
+        "badge_bg": "#E1F0EB",
+        "badge_text": "#164A44",
         "btn_text": "#FFFFFF",
-        "shadow": "rgba(27, 45, 43, 0.08)",
+        "shadow_sm": "0 4px 16px rgba(21, 38, 36, 0.05)",
+        "shadow_md": "0 12px 32px rgba(21, 38, 36, 0.09)",
+        "btn_shadow": "0 6px 16px rgba(31, 98, 91, 0.22)",
     },
     "Alto Contraste (WCAG AAA)": {
         "bg": "#FFFFFF",
+        "bg_gradient": "#FFFFFF",
         "surface": "#FFFFFF",
-        "surface_soft": "#F0F6F5",
+        "surface_solid": "#FFFFFF",
+        "surface_soft": "#EEF5F4",
+        "surface_hover": "#DFECEA",
         "input_bg": "#FFFFFF",
-        "code_bg": "#F4F7F6",
-        "mascot_bg": "#F3F2FC",
-        "text": "#091110",
-        "muted": "#182624",
+        "code_bg": "#F2F6F5",
+        "mascot_bg": "#FFFFFF",
+        "text": "#08100F",
+        "muted": "#162422",
         "accent": "#004D40",
+        "accent_2": "#005B4C",
         "accent_hover": "#00332A",
+        "accent_ring": "rgba(0, 77, 64, 0.35)",
         "link": "#004D40",
-        "border": "#091110",
-        "badge_bg": "#E0F2F1",
+        "border": "#08100F",
+        "badge_bg": "#DFF2EF",
         "badge_text": "#00332A",
         "btn_text": "#FFFFFF",
-        "shadow": "rgba(9, 17, 16, 0.16)",
+        "shadow_sm": "0 2px 6px rgba(8, 16, 15, 0.10)",
+        "shadow_md": "0 8px 20px rgba(8, 16, 15, 0.16)",
+        "btn_shadow": "0 4px 10px rgba(0, 77, 64, 0.28)",
     },
     "Modo Noturno": {
-        "bg": "#111918",
-        "surface": "#1A2624",
-        "surface_soft": "#223330",
-        "input_bg": "#1F2E2C",
-        "code_bg": "#182321",
-        "mascot_bg": "#212435",
-        "text": "#F1F7F6",
-        "muted": "#C4D6D2",
-        "accent": "#76C7B9",
-        "accent_hover": "#8ED6C9",
-        "link": "#8ED6C9",
-        "border": "#3A5450",
-        "badge_bg": "#233B37",
+        "bg": "#0D1514",
+        "bg_gradient": (
+            "radial-gradient(circle at 14% 10%, rgba(118, 201, 186, 0.12) 0%, transparent 45%), "
+            "radial-gradient(circle at 86% 22%, rgba(138, 130, 196, 0.10) 0%, transparent 42%), "
+            "linear-gradient(180deg, #0D1514 0%, #111C1A 100%)"
+        ),
+        "surface": "rgba(24, 37, 35, 0.92)",
+        "surface_solid": "#182523",
+        "surface_soft": "#1F302D",
+        "surface_hover": "#273C38",
+        "input_bg": "#1B2A28",
+        "code_bg": "#14201E",
+        "mascot_bg": "rgba(24, 37, 35, 0.95)",
+        "text": "#F2F7F6",
+        "muted": "#BDCECA",
+        "accent": "#76C9BA",
+        "accent_2": "#8CD6C8",
+        "accent_hover": "#98DFD2",
+        "accent_ring": "rgba(118, 201, 186, 0.28)",
+        "link": "#98DFD2",
+        "border": "rgba(118, 201, 186, 0.22)",
+        "badge_bg": "#213A36",
         "badge_text": "#DCF5F0",
-        "btn_text": "#0C1917",
-        "shadow": "rgba(0, 0, 0, 0.45)",
+        "btn_text": "#091614",
+        "shadow_sm": "0 4px 16px rgba(0, 0, 0, 0.30)",
+        "shadow_md": "0 14px 34px rgba(0, 0, 0, 0.48)",
+        "btn_shadow": "0 6px 18px rgba(0, 0, 0, 0.38)",
     },
 }
 
@@ -70,7 +101,7 @@ def build_custom_css(
     large_font: bool = False,
     gentle_animations: bool = True,
 ) -> str:
-    """Retorna bloco <style> minimalista, legível em todos os modos e responsivo."""
+    """Retorna o sistema de design CSS completo com acabamento de web app moderno."""
     p = PALETTES.get(visual_mode, PALETTES["Modo Calmo"])
     base_size = "18px" if large_font else "15.5px"
     border_width = "2px" if visual_mode == "Alto Contraste (WCAG AAA)" else "1px"
@@ -79,29 +110,36 @@ def build_custom_css(
         animation_css = """
   @keyframes ondaFloat {
     0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-2px); }
+    50% { transform: translateY(-6px); }
   }
   @keyframes ondaBreathe {
     0%, 100% { transform: scale(1.0); }
-    33% { transform: scale(1.035); }
+    33% { transform: scale(1.08); }
     66% { transform: scale(1.08); }
   }
   @keyframes ondaStarGlow {
     0%, 100% { opacity: 0.72; }
     50% { opacity: 1.0; }
   }
+  @keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
   .onda-float {
-    animation: ondaFloat 6s ease-in-out 1;
+    animation: ondaFloat 5s ease-in-out infinite;
   }
   .onda-breathe {
     animation: ondaBreathe 12s ease-in-out infinite;
     transform-origin: center;
   }
   .onda-star-glow {
-    animation: none;
+    animation: ondaStarGlow 4s ease-in-out infinite;
+  }
+  .calm-card, .metric-box, .live-preview-card {
+    animation: fadeSlideUp 0.25s ease-out;
   }
   @media (prefers-reduced-motion: reduce) {
-    .onda-float, .onda-breathe, .onda-star-glow {
+    .onda-float, .onda-breathe, .onda-star-glow, .calm-card, .metric-box, .live-preview-card {
       animation: none !important;
     }
   }
@@ -115,33 +153,41 @@ def build_custom_css(
 
     return f"""
 <style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
   *, *::before, *::after {{
     box-sizing: border-box;
   }}
 
   html, body, .stApp, [data-testid="stAppViewContainer"] {{
-    background-color: {p['bg']} !important;
+    background: {p['bg_gradient']} !important;
+    background-attachment: fixed !important;
     color: {p['text']} !important;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
     font-size: {base_size} !important;
-    line-height: 1.58 !important;
+    line-height: 1.6 !important;
     overflow-x: hidden !important;
+    -webkit-font-smoothing: antialiased;
   }}
 
   [data-testid="stHeader"] {{
     background-color: transparent !important;
   }}
 
-  /* Respiro amplo no topo e no rodapé */
-  .block-container {{
-    max-width: 740px !important;
-    padding-top: 4.5rem !important;
-    padding-bottom: 7.5rem !important;
-    padding-left: 1.25rem !important;
-    padding-right: 1.25rem !important;
+  footer {{
+    visibility: hidden !important;
   }}
 
-  /* Legibilidade garantida em textos, rótulos, links e widgets no Modo Noturno */
+  /* Respiro amplo no topo e no rodapé */
+  .block-container {{
+    max-width: 780px !important;
+    padding-top: 4.5rem !important;
+    padding-bottom: 7.5rem !important;
+    padding-left: 1.4rem !important;
+    padding-right: 1.4rem !important;
+  }}
+
+  /* Tipografia limpa em todos os modos */
   .stMarkdown, .stMarkdown p, .stMarkdown li, .stMarkdown strong,
   label, [data-testid="stWidgetLabel"] p, [data-testid="stCaptionContainer"],
   [data-testid="stRadio"] label, [data-testid="stRadio"] p,
@@ -149,16 +195,70 @@ def build_custom_css(
     color: {p['text']} !important;
   }}
 
+  [data-testid="stWidgetLabel"] p {{
+    font-weight: 600 !important;
+    font-size: 0.92em !important;
+    margin-bottom: 0.28rem !important;
+  }}
+
   [data-testid="stCaptionContainer"] p {{
     color: {p['muted']} !important;
+    font-size: 0.87em !important;
   }}
 
   a {{
     color: {p['link']} !important;
     font-weight: 600;
+    text-decoration: none;
+    border-bottom: 1.5px solid {p['link']};
+    padding-bottom: 1px;
   }}
 
-  /* Inputs, textareas e selectboxes legíveis em todos os modos */
+  a:hover {{
+    opacity: 0.8;
+  }}
+
+  /* Marca com emblema SVG suave */
+  .ressona-brand-wrap {{
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }}
+
+  .ressona-logo-dot {{
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, {p['accent_2']} 0%, {p['accent']} 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: {p['btn_shadow']};
+    flex: 0 0 auto;
+  }}
+
+  .ressona-brand {{
+    font-size: 1.58rem;
+    font-weight: 800;
+    color: {p['text']} !important;
+    letter-spacing: -0.03em;
+    margin: 0;
+    line-height: 1.1;
+  }}
+
+  .ressona-space-badge {{
+    display: inline-block;
+    font-size: 0.74em;
+    color: {p['badge_text']} !important;
+    background: {p['badge_bg']};
+    border-radius: 999px;
+    padding: 0.1rem 0.55rem;
+    margin-left: 0.35rem;
+    font-weight: 600;
+    vertical-align: middle;
+  }}
+
+  /* Inputs, textareas e selectboxes com acabamento web */
   input, textarea,
   [data-baseweb="input"],
   [data-baseweb="textarea"],
@@ -166,13 +266,22 @@ def build_custom_css(
   [data-baseweb="select"] > div {{
     background-color: {p['input_bg']} !important;
     color: {p['text']} !important;
-    border-color: {p['border']} !important;
-    border-radius: 10px !important;
+    border: {border_width} solid {p['border']} !important;
+    border-radius: 14px !important;
+    box-shadow: {p['shadow_sm']} !important;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
+  }}
+
+  [data-baseweb="input"]:focus-within,
+  [data-baseweb="textarea"]:focus-within,
+  [data-baseweb="select"] > div:focus-within {{
+    border-color: {p['accent']} !important;
+    box-shadow: 0 0 0 3.5px {p['accent_ring']} !important;
   }}
 
   input::placeholder, textarea::placeholder {{
     color: {p['muted']} !important;
-    opacity: 0.85 !important;
+    opacity: 0.8 !important;
   }}
 
   [data-baseweb="select"] span,
@@ -182,15 +291,17 @@ def build_custom_css(
     fill: {p['text']} !important;
   }}
 
-  /* Menus dropdown e corpo do Popover */
+  /* Menus dropdown e Popovers com vidro suave */
   [data-baseweb="popover"],
   [data-baseweb="menu"],
   [role="listbox"],
   [role="option"],
   [data-testid="stPopoverBody"] {{
-    background-color: {p['surface']} !important;
+    background-color: {p['surface_solid']} !important;
     color: {p['text']} !important;
-    border-color: {p['border']} !important;
+    border: {border_width} solid {p['border']} !important;
+    border-radius: 18px !important;
+    box-shadow: {p['shadow_md']} !important;
   }}
 
   [role="option"]:hover,
@@ -199,20 +310,76 @@ def build_custom_css(
     color: {p['accent']} !important;
   }}
 
+  /* Sliders e Toggles no tom calmo do Ressona */
+  [data-testid="stSlider"] [role="slider"] {{
+    background-color: {p['accent']} !important;
+    border: 2.5px solid {p['surface_solid']} !important;
+    box-shadow: 0 2px 8px {p['accent_ring']} !important;
+    width: 19px !important;
+    height: 19px !important;
+  }}
+
+  [data-testid="stSlider"] [data-testid="stThumbValue"] {{
+    color: {p['accent']} !important;
+    font-weight: 700 !important;
+  }}
+
+  [data-baseweb="slider"] > div > div > div {{
+    background-color: {p['surface_soft']} !important;
+  }}
+
+  [data-testid="stCheckbox"] input:checked + div,
+  [data-baseweb="checkbox"] [aria-checked="true"] {{
+    background-color: {p['accent']} !important;
+    border-color: {p['accent']} !important;
+  }}
+
+  /* Controle segmentado para etapas */
+  [data-testid="stRadio"] > div[role="radiogroup"] {{
+    display: inline-flex !important;
+    background: {p['surface_soft']} !important;
+    padding: 4px !important;
+    border-radius: 14px !important;
+    border: {border_width} solid {p['border']} !important;
+    gap: 4px !important;
+    margin-bottom: 0.85rem !important;
+  }}
+
+  [data-testid="stRadio"] label[data-baseweb="radio"] {{
+    background: transparent !important;
+    border-radius: 11px !important;
+    padding: 0.38rem 0.95rem !important;
+    margin: 0 !important;
+    transition: background-color 0.18s ease, box-shadow 0.18s ease !important;
+  }}
+
+  [data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked) {{
+    background: {p['surface_solid']} !important;
+    box-shadow: {p['shadow_sm']} !important;
+  }}
+
+  [data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked) p {{
+    color: {p['accent']} !important;
+    font-weight: 700 !important;
+  }}
+
   /* Blocos de código (Cartão pronto / Resposta pronta) */
   [data-testid="stCode"],
   [data-testid="stCode"] pre,
   [data-testid="stCode"] code {{
     background-color: {p['code_bg']} !important;
     color: {p['text']} !important;
-    border-radius: 12px !important;
+    border: {border_width} solid {p['border']} !important;
+    border-radius: 16px !important;
   }}
 
-  /* Expanders legíveis */
+  /* Expanders elegantes */
   div[data-testid="stExpander"] {{
-    background-color: {p['surface']} !important;
+    background: {p['surface']} !important;
+    backdrop-filter: blur(8px);
     border: {border_width} solid {p['border']} !important;
-    border-radius: 12px !important;
+    border-radius: 16px !important;
+    box-shadow: {p['shadow_sm']} !important;
   }}
 
   div[data-testid="stExpander"] summary,
@@ -220,71 +387,58 @@ def build_custom_css(
   div[data-testid="stExpander"] summary svg {{
     color: {p['text']} !important;
     fill: {p['text']} !important;
+    font-weight: 600 !important;
   }}
 
-  /* Marca limpa no topo */
-  .ressona-brand {{
-    font-size: 1.6rem;
-    font-weight: 700;
-    color: {p['accent']} !important;
-    letter-spacing: -0.025em;
-    margin: 0;
-    line-height: 1.15;
-  }}
-
-  .ressona-space-badge {{
-    display: inline-block;
-    font-size: 0.76em;
-    color: {p['badge_text']} !important;
-    background: {p['badge_bg']};
-    border-radius: 999px;
-    padding: 0.1rem 0.55rem;
-    margin-top: 0.2rem;
-    font-weight: 600;
-  }}
-
-  /* Mascote Onda flutuante e discreta no canto inferior direito */
+  /* Mascote Onda flutuante com vidro fosco e brilho suave */
   .onda-floating-dock {{
     position: fixed;
-    right: 18px;
-    bottom: 56px;
+    right: 22px;
+    bottom: 58px;
     z-index: 999;
     display: flex;
     align-items: flex-end;
-    gap: 0.5rem;
-    pointer-events: none;
-    max-width: 265px;
+    gap: 0.6rem;
+    pointer-events: auto;
+    max-width: 280px;
+    transition: transform 0.22s ease;
+  }}
+
+  .onda-floating-dock:hover {{
+    transform: translateY(-4px);
   }}
 
   .onda-floating-bubble {{
     background: {p['mascot_bg']};
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border: {border_width} solid {p['border']};
-    border-radius: 16px 16px 4px 16px;
-    padding: 0.5rem 0.75rem;
-    box-shadow: 0 6px 18px {p['shadow']};
+    border-radius: 18px 18px 4px 18px;
+    padding: 0.6rem 0.9rem;
+    box-shadow: {p['shadow_md']};
   }}
 
   .onda-floating-title {{
     font-weight: 700;
-    font-size: 0.8em;
+    font-size: 0.82em;
     color: {p['accent']} !important;
-    margin-bottom: 0.1rem;
+    margin-bottom: 0.12rem;
   }}
 
   .onda-floating-msg {{
-    font-size: 0.76em;
+    font-size: 0.78em;
     color: {p['text']} !important;
-    line-height: 1.35;
+    line-height: 1.4;
   }}
 
   .onda-floating-orb {{
     flex: 0 0 auto;
-    width: 62px;
-    height: 62px;
+    width: 66px;
+    height: 66px;
     border-radius: 50%;
-    background: {p['surface']};
-    border: {border_width} solid {p['border']};
-    box-shadow: 0 6px 16px {p['shadow']};
+    background: {p['surface_solid']};
+    border: 2px solid {p['accent']};
+    box-shadow: {p['shadow_md']};
     display: flex;
     align-items: center;
     justify-content: center;
@@ -293,12 +447,14 @@ def build_custom_css(
   .onda-stage {{
     display: flex;
     align-items: center;
-    gap: 1.1rem;
-    background: {p['mascot_bg']};
+    gap: 1.2rem;
+    background: {p['surface']};
+    backdrop-filter: blur(10px);
     border: {border_width} solid {p['border']};
-    border-radius: 18px;
-    padding: 1.1rem 1.25rem;
+    border-radius: 22px;
+    padding: 1.25rem 1.4rem;
     margin: 0.75rem 0 1rem 0;
+    box-shadow: {p['shadow_md']};
   }}
 
   .onda-avatar {{
@@ -313,31 +469,42 @@ def build_custom_css(
     background: {p['badge_bg']};
     color: {p['badge_text']} !important;
     border-radius: 999px;
-    padding: 0.15rem 0.6rem;
+    padding: 0.18rem 0.7rem;
     font-size: 0.76em;
     font-weight: 700;
-    margin-bottom: 0.3rem;
+    margin-bottom: 0.35rem;
   }}
 
   .onda-title {{
     font-weight: 700;
-    font-size: 1.02em;
+    font-size: 1.08em;
     color: {p['accent']} !important;
-    margin: 0 0 0.2rem 0;
+    margin: 0 0 0.22rem 0;
   }}
 
   .onda-text {{
     color: {p['text']} !important;
     margin: 0;
-    line-height: 1.5;
+    line-height: 1.55;
   }}
 
-  .calm-card {{
+  /* Cartões web modernos com hover suave */
+  .calm-card, .live-preview-card {{
     background: {p['surface']};
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border: {border_width} solid {p['border']};
-    border-radius: 14px;
-    padding: 1rem 1.15rem;
-    margin-bottom: 0.8rem;
+    border-radius: 20px;
+    padding: 1.2rem 1.35rem;
+    margin-bottom: 0.9rem;
+    box-shadow: {p['shadow_sm']};
+    transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }}
+
+  .calm-card:hover {{
+    transform: translateY(-2px);
+    box-shadow: {p['shadow_md']};
+    border-color: {p['accent']};
   }}
 
   .ressona-pill {{
@@ -345,55 +512,63 @@ def build_custom_css(
     background: {p['badge_bg']};
     color: {p['badge_text']} !important;
     border-radius: 999px;
-    padding: 0.16rem 0.6rem;
+    padding: 0.2rem 0.72rem;
     font-size: 0.78em;
     font-weight: 600;
-    margin-right: 0.3rem;
-    margin-top: 0.35rem;
+    margin-right: 0.35rem;
+    margin-top: 0.4rem;
   }}
 
   .metric-box {{
     background: {p['surface']};
+    backdrop-filter: blur(8px);
     border: {border_width} solid {p['border']};
-    border-radius: 14px;
-    padding: 0.85rem;
+    border-radius: 20px;
+    padding: 1.05rem 0.9rem;
     text-align: center;
-    margin-bottom: 0.6rem;
+    margin-bottom: 0.85rem;
+    box-shadow: {p['shadow_sm']};
   }}
 
   .metric-value {{
-    font-size: 1.38rem;
-    font-weight: 700;
+    font-size: 1.55rem;
+    font-weight: 800;
     color: {p['accent']} !important;
+    letter-spacing: -0.025em;
   }}
 
   .metric-label {{
-    font-size: 0.82em;
+    font-size: 0.83em;
     color: {p['muted']} !important;
+    margin-top: 0.15rem;
+    font-weight: 600;
   }}
 
   .pause-box {{
     background: {p['surface']};
     border: 2px solid {p['accent']};
-    border-radius: 16px;
-    padding: 1.15rem 1.25rem;
+    border-radius: 22px;
+    padding: 1.3rem 1.45rem;
     margin-bottom: 1rem;
+    box-shadow: {p['shadow_md']};
   }}
 
-  /* Botões limpos, refinados e com contraste garantido */
+  /* Botões táteis com acabamento de web app nativo */
   .stButton > button,
   .stDownloadButton > button {{
-    background-color: {p['accent']} !important;
+    background: linear-gradient(135deg, {p['accent_2']} 0%, {p['accent']} 100%) !important;
     color: {p['btn_text']} !important;
     border: {border_width} solid {p['accent']} !important;
-    border-radius: 10px !important;
-    min-height: 40px !important;
-    padding: 0.35rem 0.8rem !important;
-    font-weight: 600 !important;
+    border-radius: 14px !important;
+    min-height: 44px !important;
+    padding: 0.45rem 1.05rem !important;
+    font-weight: 700 !important;
     font-size: 0.92em !important;
+    letter-spacing: -0.01em;
     width: 100%;
     white-space: nowrap !important;
-    transition: background-color 0.18s ease, border-color 0.18s ease;
+    box-shadow: {p['btn_shadow']} !important;
+    transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.18s ease !important;
   }}
 
   .stButton > button *,
@@ -403,13 +578,30 @@ def build_custom_css(
 
   .stButton > button:hover,
   .stDownloadButton > button:hover {{
-    background-color: {p['accent_hover']} !important;
+    filter: brightness(1.06);
+    transform: translateY(-2px);
   }}
 
+  .stButton > button:active,
+  .stDownloadButton > button:active {{
+    transform: translateY(0px);
+  }}
+
+  .stButton > button:focus-visible,
+  .stDownloadButton > button:focus-visible,
+  div[data-testid="stPopover"] > button:focus-visible {{
+    outline: 3.5px solid {p['accent_ring']} !important;
+    outline-offset: 2px !important;
+  }}
+
+  /* Botões secundários e ícones (pílulas limpas de vidro) */
   .stButton > button[kind="secondary"] {{
-    background-color: {p['surface']} !important;
+    background: {p['surface']} !important;
+    backdrop-filter: blur(8px);
     color: {p['text']} !important;
     border: {border_width} solid {p['border']} !important;
+    box-shadow: {p['shadow_sm']} !important;
+    font-weight: 600 !important;
   }}
 
   .stButton > button[kind="secondary"] * {{
@@ -417,21 +609,31 @@ def build_custom_css(
   }}
 
   .stButton > button[kind="secondary"]:hover {{
-    background-color: {p['surface_soft']} !important;
+    background: {p['surface_hover']} !important;
     border-color: {p['accent']} !important;
+    transform: translateY(-1.5px);
   }}
 
   div[data-testid="stPopover"] > button {{
-    background-color: {p['surface']} !important;
+    background: {p['surface']} !important;
+    backdrop-filter: blur(8px);
     color: {p['text']} !important;
     border: {border_width} solid {p['border']} !important;
-    border-radius: 10px !important;
-    min-height: 40px !important;
-    padding: 0.35rem 0.75rem !important;
+    border-radius: 14px !important;
+    min-height: 44px !important;
+    padding: 0.4rem 0.65rem !important;
     font-weight: 600 !important;
-    font-size: 0.92em !important;
+    font-size: 0.96em !important;
     width: 100%;
     white-space: nowrap !important;
+    box-shadow: {p['shadow_sm']} !important;
+    transition: transform 0.15s ease, background 0.18s ease, border-color 0.18s ease !important;
+  }}
+
+  div[data-testid="stPopover"] > button:hover {{
+    background: {p['surface_hover']} !important;
+    border-color: {p['accent']} !important;
+    transform: translateY(-1.5px);
   }}
 
   div[data-testid="stPopover"] > button *,
@@ -440,52 +642,80 @@ def build_custom_css(
     fill: {p['text']} !important;
   }}
 
-  /* Abas limpas e leves */
+  /* Abas em barra segmentada moderna */
+  div[data-testid="stTabs"] [data-baseweb="tab-highlight"],
+  div[data-testid="stTabs"] [data-baseweb="tab-border"] {{
+    display: none !important;
+  }}
+
   div[data-testid="stTabs"] [role="tablist"] {{
-    gap: 0.25rem;
+    background: {p['surface_soft']} !important;
+    border: {border_width} solid {p['border']} !important;
+    border-radius: 18px !important;
+    padding: 5px !important;
+    gap: 5px !important;
     flex-wrap: wrap;
-    margin-top: 0.5rem;
-    margin-bottom: 1rem;
-    border-bottom: 1px solid {p['border']};
-    padding-bottom: 0.25rem;
+    margin-top: 0.9rem !important;
+    margin-bottom: 1.35rem !important;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.04);
   }}
 
   div[data-testid="stTabs"] button {{
-    border-radius: 8px !important;
-    padding: 0.45rem 0.85rem !important;
-    min-height: 40px !important;
+    flex: 1 1 auto !important;
+    border-radius: 13px !important;
+    padding: 0.55rem 0.9rem !important;
+    min-height: 44px !important;
     font-weight: 600 !important;
+    font-size: 0.92em !important;
     color: {p['muted']} !important;
     background: transparent !important;
+    border: none !important;
+    transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease !important;
+  }}
+
+  div[data-testid="stTabs"] button:hover {{
+    color: {p['text']} !important;
+    background: {p['surface_hover']} !important;
   }}
 
   div[data-testid="stTabs"] button[aria-selected="true"] {{
-    background-color: {p['surface_soft']} !important;
+    background: {p['surface_solid']} !important;
     color: {p['accent']} !important;
+    font-weight: 700 !important;
+    box-shadow: {p['shadow_sm']} !important;
+  }}
+
+  /* Mapa com moldura moderna */
+  [data-testid="stDeckGlJsonChart"],
+  [data-testid="stMap"] {{
+    border-radius: 20px !important;
+    overflow: hidden !important;
+    border: {border_width} solid {p['border']} !important;
+    box-shadow: {p['shadow_md']} !important;
   }}
   {animation_css}
   @media (max-width: 768px) {{
     .block-container {{
       padding-top: 4rem !important;
       padding-bottom: 6.5rem !important;
-      padding-left: 0.85rem !important;
-      padding-right: 0.85rem !important;
+      padding-left: 0.9rem !important;
+      padding-right: 0.9rem !important;
     }}
 
     .onda-floating-dock {{
       right: 12px;
       bottom: 52px;
-      max-width: 220px;
-      gap: 0.4rem;
+      max-width: 228px;
+      gap: 0.42rem;
     }}
 
     .onda-floating-orb {{
-      width: 52px;
-      height: 52px;
+      width: 54px;
+      height: 54px;
     }}
 
     .onda-floating-bubble {{
-      padding: 0.45rem 0.65rem;
+      padding: 0.45rem 0.68rem;
       font-size: 0.86em;
     }}
 
@@ -497,46 +727,9 @@ def build_custom_css(
     }}
 
     div[data-testid="stTabs"] button {{
-      flex: 1 1 auto;
-      padding: 0.45rem 0.6rem !important;
-      font-size: 0.88em !important;
+      padding: 0.45rem 0.55rem !important;
+      font-size: 0.86em !important;
     }}
-  }}
-  .st-key-cabecalho [data-testid="stHorizontalBlock"]:first-of-type {{
-    display: grid; grid-template-columns: minmax(0,1fr) repeat(3,minmax(40px,auto)) minmax(54px,auto);
-    align-items: center; gap: clamp(2px,1vw,12px);
-  }}
-  .st-key-cabecalho [data-testid="stColumn"] {{ width: 100% !important; min-width: 0 !important; }}
-  .st-key-cabecalho button {{ padding-inline: 4px !important; min-height: 44px !important; }}
-  .st-key-cabecalho [data-testid="stPopover"] button svg {{ display:none; }}
-  .ressona-space-badge {{ overflow-wrap:anywhere; }}
-  .onda-floating-dock {{ position:relative !important; inset:auto; margin:2rem 0 0 auto; }}
-  :focus-visible {{ outline:3px solid {p['link']} !important; outline-offset:2px; }}
-  @media (prefers-reduced-motion: reduce) {{
-    *, *::before, *::after {{ animation:none !important; transition:none !important; }}
-  }}
-  .block-container {{ max-width: 900px !important; }}
-  .st-key-cabecalho {{ border-bottom:1px solid {p['border']}; padding-bottom:1rem; }}
-  .ressona-brand {{ font-family:Georgia,serif; font-weight:700; letter-spacing:-.055em; }}
-  .st-key-navegacao [role="radiogroup"] {{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); background:{p['surface_soft']}; padding:.35rem; border-radius:16px; gap:.3rem; }}
-  .st-key-navegacao [role="radiogroup"] label {{ position:relative; margin:0; padding:.6rem .25rem; min-height:44px; justify-content:center; border-radius:12px; cursor:pointer; }}
-  .st-key-navegacao [role="radiogroup"] label > div:first-child {{ position:absolute; opacity:0; }}
-  .st-key-navegacao label:has(input:checked) {{ background:{p['surface']}; box-shadow:inset 0 -3px {p['accent']}; font-weight:700; }}
-  .st-key-navegacao label:focus-within {{ outline:3px solid {p['link']}; }}
-  .st-key-painel_ativo {{ background:{p['surface']}; border:1px solid {p['border']}; border-radius:22px; padding:clamp(1rem,3.5vw,2.25rem); }}
-  .st-key-painel_ativo h3 {{ color:{p['text']}; font-family:Georgia,serif; font-weight:600; font-size:clamp(1.55rem,3vw,2rem); line-height:1.22; letter-spacing:-.035em; }}
-  .st-key-painel_ativo button {{ min-height:44px !important; white-space:normal !important; }}
-  .st-key-suporte_onda {{ position:fixed !important; z-index:90; right:max(16px,env(safe-area-inset-right)); bottom:max(16px,env(safe-area-inset-bottom)); width:max-content !important; }}
-  .st-key-suporte_onda [data-testid="stPopover"] > button {{ border:2px solid {p['accent']} !important; background:{p['surface']} !important; box-shadow:0 4px 16px {p['shadow']}; border-radius:32px !important; padding:4px 14px 4px 5px !important; gap:6px; }}
-  .st-key-suporte_onda [data-testid="stPopover"] > button::before {{ content:""; width:42px; height:42px; background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2056%2056%27%3E%3Crect%20width%3D%2756%27%20height%3D%2756%27%20rx%3D%2718%27%20fill%3D%27%23d7eee4%27%2F%3E%3Cpath%20d%3D%27M7%2034q1-15%2013-14c9%203%2011-13%2019-11%201%207-5%2012%201%2014%208%201%2011%206%2010%2013-2%2012-38%2014-43-2Z%27%20fill%3D%27%2365b6a7%27%20stroke%3D%27%23204c47%27%20stroke-width%3D%272.2%27%2F%3E%3Cpath%20d%3D%27M19%2031q2%204%205%200m10%200q2%204%205%200m-14%206q3%203%206%200%27%20fill%3D%27none%27%20stroke%3D%27%23204c47%27%20stroke-width%3D%272.5%27%20stroke-linecap%3D%27round%27%2F%3E%3C%2Fsvg%3E") center/contain no-repeat; }}
-  .st-key-suporte_onda button svg {{ display:none; }}
-  @media(max-width:1150px) {{
-    [data-testid="stMain"]:has(.st-key-suporte_onda) {{ height:calc(100dvh - 78px - env(safe-area-inset-bottom)); overflow-y:auto; }}
-    .st-key-suporte_onda {{ bottom:calc(10px + env(safe-area-inset-bottom)); }}
-  }}
-  @media(max-width:540px) {{
-    .st-key-navegacao [role="radiogroup"] {{ grid-template-columns:repeat(2,minmax(0,1fr)); }}
-    .st-key-painel_ativo {{ padding:1rem; border-radius:16px; }}
   }}
 </style>
 """.strip()

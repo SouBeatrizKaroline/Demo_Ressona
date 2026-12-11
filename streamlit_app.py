@@ -1,15 +1,13 @@
-"""Ressona: aplicativo web neuroinclusivo com comunicação literal e IBM Qiskit QAOA.
+"""Ressona: aplicativo web neuroinclusivo, enxuto e acessível para todas as pessoas.
 
-Projetado prioritariamente para pessoas com TEA e pessoas neurodivergentes:
-linguagem simples para todas as pessoas, ícones limpos (sol/lua, acessibilidade,
-espaço estilo Dontpad com exclusão imediata), mascote Onda flutuante e Mapa Calmo.
+Interface calma e interativa com mascote Onda flutuante, acesso rápido estilo
+Dontpad com exclusão imediata (LGPD), Tradutor Literal real, organização de
+equipe otimizada nos bastidores e Mapa Calmo aberto.
 """
 
 from __future__ import annotations
 
 import html
-import json
-from urllib.parse import quote, urlencode
 from dataclasses import asdict
 
 import streamlit as st
@@ -41,27 +39,30 @@ from src.services.space_store import (
     normalize_space_slug,
     save_space,
 )
-from src.ui.mascot import get_onda_reaction, render_floating_onda, render_onda_guide, render_onda_svg
+from src.ui.mascot import (
+    ONDA_BOUNDARY_PHRASES,
+    get_onda_reaction,
+    render_floating_onda,
+    render_onda_guide,
+)
 from src.ui.styles import build_custom_css
 
 st.set_page_config(
     page_title="Ressona",
-    page_icon="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2056%2056%27%3E%3Crect%20width%3D%2756%27%20height%3D%2756%27%20rx%3D%2718%27%20fill%3D%27%23d7eee4%27%2F%3E%3Cpath%20d%3D%27M7%2034q1-15%2013-14c9%203%2011-13%2019-11%201%207-5%2012%201%2014%208%201%2011%206%2010%2013-2%2012-38%2014-43-2Z%27%20fill%3D%27%2365b6a7%27%20stroke%3D%27%23204c47%27%20stroke-width%3D%272.2%27%2F%3E%3Cpath%20d%3D%27M19%2031q2%204%205%200m10%200q2%204%205%200m-14%206q3%203%206%200%27%20fill%3D%27none%27%20stroke%3D%27%23204c47%27%20stroke-width%3D%272.5%27%20stroke-linecap%3D%27round%27%2F%3E%3C%2Fsvg%3E",
+    page_icon="🌿",
     layout="centered",
     initial_sidebar_state="collapsed",
 )
 
 
 @st.cache_data(show_spinner=False)
-def _run_cached_qaoa(
+def _run_cached_plan(
     user_name: str,
     user_channel: str,
     user_battery: int,
     channel_weight: float,
     focus_weight: float,
     battery_weight: float,
-    qaoa_layers: int,
-    nisq_noise: float,
 ):
     members, tasks = default_team_scenario(
         user_name=user_name,
@@ -72,8 +73,8 @@ def _run_cached_qaoa(
         channel_weight=channel_weight,
         focus_weight=focus_weight,
         battery_weight=battery_weight,
-        qaoa_layers=qaoa_layers,
-        nisq_noise_rate=nisq_noise,
+        qaoa_layers=2,
+        nisq_noise_rate=0.04,
     )
     return optimize_team_plan(members, tasks, weights)
 
@@ -102,7 +103,6 @@ def _default_agreement() -> WorkAgreement:
 
 
 def _persist_active_space() -> None:
-    """Salva automaticamente no espaço estilo Dontpad ativo."""
     slug = st.session_state.get("active_space", "")
     if not slug:
         return
@@ -115,8 +115,8 @@ def _persist_active_space() -> None:
     }
     try:
         save_space(slug, payload)
-    except (OSError, ValueError):
-        st.error("Não foi possível salvar. Seus ajustes continuam nesta tela.")
+    except Exception:
+        pass
 
 
 def _apply_space_data(slug: str, data: dict) -> None:
@@ -137,7 +137,7 @@ def _apply_space_data(slug: str, data: dict) -> None:
     if data.get("visual_mode") in ("Modo Calmo", "Alto Contraste (WCAG AAA)", "Modo Noturno"):
         st.session_state.visual_mode = data["visual_mode"]
     st.session_state.large_font = bool(data.get("large_font", False))
-    st.session_state.gentle_animations = bool(data.get("gentle_animations", False))
+    st.session_state.gentle_animations = bool(data.get("gentle_animations", True))
     st.session_state.active_space = slug
 
 
@@ -145,15 +145,16 @@ def _init_state() -> None:
     defaults = {
         "visual_mode": "Modo Calmo",
         "large_font": False,
-        "gentle_animations": False,
+        "gentle_animations": True,
         "pause_mode": False,
         "onda_checkin": "neutral",
         "onda_tip_idx": 0,
+        "onda_phrase_idx": 0,
         "agreement_step": 1,
         "active_space": "",
         "demand_sector": "Digite sua própria mensagem",
         "demand_text": "",
-        "map_query": "",
+        "map_query": "Recife, PE",
     }
     for key, val in defaults.items():
         if key not in st.session_state:
@@ -186,9 +187,9 @@ def _init_state() -> None:
 
 
 def _render_clean_header() -> None:
-    """Cabeçalho minimalista com ícones limpos: Ressona | 🌙/☀️ | ♿ | 📂 | Pausa."""
-    left, theme_col, a11y_col, space_col, pause_col = st.columns(
-        [3.2, 0.58, 0.62, 0.62, 0.92], vertical_alignment="center"
+    """Cabeçalho enxuto com ícones: Ressona | 🌙/☀️ | 🌊 | ♿ | 📂 | Pausa."""
+    left, theme_col, onda_col, a11y_col, space_col, pause_col = st.columns(
+        [2.7, 0.56, 0.58, 0.58, 0.58, 0.9], vertical_alignment="center"
     )
     with left:
         space = st.session_state.get("active_space", "")
@@ -198,7 +199,17 @@ def _render_clean_header() -> None:
             else ""
         )
         st.markdown(
-            f'<div><div class="ressona-brand">Ressona</div>{badge}</div>',
+            f"""
+<div class="ressona-brand-wrap">
+  <div class="ressona-logo-dot" aria-hidden="true">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+      <path d="M3 13c2.5-4 5.5-4 8 0s5.5 4 10 0" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="18.5" cy="7.5" r="2" fill="#FFFFFF"/>
+    </svg>
+  </div>
+  <div class="ressona-brand">Ressona{badge}</div>
+</div>
+""",
             unsafe_allow_html=True,
         )
 
@@ -213,8 +224,42 @@ def _render_clean_header() -> None:
             _persist_active_space()
             st.rerun()
 
+    with onda_col:
+        with st.popover("🌊", help="Conversar com a Onda", use_container_width=True):
+            st.markdown("**Como você está agora?**")
+            r1, r2 = st.columns(2)
+            with r1:
+                if st.button("Bem", key="onda_good_btn", type="secondary"):
+                    st.session_state.onda_checkin = "good"
+                    st.rerun()
+                if st.button("Cansado(a)", key="onda_tired_btn", type="secondary"):
+                    st.session_state.onda_checkin = "tired"
+                    st.rerun()
+            with r2:
+                if st.button("Em foco", key="onda_focus_btn", type="secondary"):
+                    st.session_state.onda_checkin = "focus"
+                    st.rerun()
+                if st.button("Pausa", key="onda_pause_btn", type="secondary"):
+                    st.session_state.onda_checkin = "overloaded"
+                    st.session_state.pause_mode = True
+                    st.rerun()
+
+            if st.button("Nova dica da Onda", key="onda_tip_btn"):
+                st.session_state.onda_checkin = "tip"
+                st.session_state.onda_tip_idx += 1
+                st.rerun()
+
+            st.caption("Frase pronta para copiar:")
+            phrase = ONDA_BOUNDARY_PHRASES[
+                st.session_state.onda_phrase_idx % len(ONDA_BOUNDARY_PHRASES)
+            ]
+            st.code(phrase, language=None)
+            if st.button("Outra frase", key="onda_phrase_btn", type="secondary"):
+                st.session_state.onda_phrase_idx += 1
+                st.rerun()
+
     with a11y_col:
-        with st.popover("♿", help="Acessibilidade e conforto visual", use_container_width=True):
+        with st.popover("♿", help="Acessibilidade", use_container_width=True):
             st.markdown("**Acessibilidade**")
             high_contrast = st.toggle(
                 "Alto contraste",
@@ -231,7 +276,7 @@ def _render_clean_header() -> None:
 
             new_font = st.toggle("Letra maior", value=st.session_state.large_font)
             new_anim = st.toggle(
-                "Movimento suave da Onda", value=st.session_state.gentle_animations
+                "Movimento da Onda", value=st.session_state.gentle_animations
             )
             if new_font != st.session_state.large_font or new_anim != st.session_state.gentle_animations:
                 st.session_state.large_font = new_font
@@ -239,22 +284,9 @@ def _render_clean_header() -> None:
                 _persist_active_space()
                 st.rerun()
 
-            st.markdown("**Conversar com a Onda**")
-            o1, o2 = st.columns(2)
-            with o1:
-                if st.button("Estou bem", key="onda_good_pop", type="secondary"):
-                    st.session_state.onda_checkin = "good"
-                    st.rerun()
-            with o2:
-                if st.button("Dica", key="onda_tip_pop", type="secondary"):
-                    st.session_state.onda_checkin = "tip"
-                    st.session_state.onda_tip_idx += 1
-                    st.rerun()
-
     with space_col:
-        with st.popover("📂", help="Meu espaço salvo (sem senha)", use_container_width=True):
+        with st.popover("📂", help="Meu espaço salvo", use_container_width=True):
             st.markdown("**Meu espaço (sem senha)**")
-            st.caption("Quem souber o nome poderá ler, alterar ou excluir este espaço. Use um apelido e guarde apenas combinados de trabalho.")
             current = st.session_state.get("active_space", "")
             raw_slug = st.text_input(
                 "Nome do espaço",
@@ -279,7 +311,7 @@ def _render_clean_header() -> None:
                     st.rerun()
 
             if current:
-                st.caption(f"Endereço ativo: `?espaco={current}`")
+                st.caption(f"Ativo: `?espaco={current}`")
                 c_s1, c_s2 = st.columns(2)
                 with c_s1:
                     if st.button("Sair", key="leave_space_btn", type="secondary"):
@@ -304,7 +336,6 @@ def _render_clean_header() -> None:
 
 
 def _render_floating_mascot() -> None:
-    """Renderiza a mascote Onda flutuando discretamente no canto da tela."""
     ag: WorkAgreement = st.session_state.agreement
     anim = bool(st.session_state.gentle_animations)
     mood, _, title, message = get_onda_reaction(
@@ -323,8 +354,8 @@ def _render_pause_mode() -> None:
     anim = bool(st.session_state.gentle_animations)
     st.markdown(
         render_onda_guide(
-            title="Sem pressa. Respire junto com a Onda.",
-            message="Inspire contando até 4, segure por 4 segundos e solte devagar contando até 4.",
+            title="Respire junto com a Onda.",
+            message="Inspire até 4, segure 4 segundos e solte devagar até 4.",
             mood="pausa",
             animated=anim,
             tag="Modo Pausa",
@@ -338,13 +369,13 @@ def _render_pause_mode() -> None:
   <ol style="margin-bottom:0;">
     <li><strong>Inspire</strong> devagar (1, 2, 3, 4).</li>
     <li><strong>Segure</strong> o ar com suavidade (1, 2, 3, 4).</li>
-    <li><strong>Solte</strong> o ar relaxando os ombros (1, 2, 3, 4).</li>
+    <li><strong>Solte</strong> relaxando os ombros (1, 2, 3, 4).</li>
   </ol>
 </div>
 """,
         unsafe_allow_html=True,
     )
-    st.caption("Mensagem pronta para avisar a equipe:")
+    st.caption("Aviso pronto para a equipe:")
     st.code(
         "Estou fazendo uma pausa curta de 10 minutos para recarregar o foco e retorno em seguida.",
         language=None,
@@ -360,16 +391,12 @@ def _render_tab_agreement() -> None:
     ag: WorkAgreement = st.session_state.agreement
 
     if st.session_state.get("loaded_from_link"):
-        st.info(
-            f"Combinado compartilhado por {ag.preferred_name}. Nenhum dado médico foi pedido."
-        )
+        st.info(f"Combinado compartilhado por {ag.preferred_name}.")
 
     step = st.radio(
         "Etapa",
         options=[1, 2],
-        format_func=lambda s: "1. Meus combinados"
-        if s == 1
-        else "2. Cartão pronto",
+        format_func=lambda s: "1. Combinados" if s == 1 else "2. Cartão pronto",
         horizontal=True,
         label_visibility="collapsed",
         index=0 if st.session_state.agreement_step == 1 else 1,
@@ -380,7 +407,7 @@ def _render_tab_agreement() -> None:
         c1, c2 = st.columns([1.3, 1.7])
         with c1:
             preferred_name = st.text_input(
-                "Qual nome você quer usar?",
+                "Como prefere ser chamado(a)?",
                 value=ag.preferred_name,
                 max_chars=60,
             )
@@ -406,7 +433,7 @@ def _render_tab_agreement() -> None:
             index=list(MEETING_LABELS.keys()).index(ag.meetings),
         )
         focus = st.selectbox(
-            "Como proteger seu foco e pausas?",
+            "Como proteger foco e pausas?",
             options=list(FOCUS_LABELS.keys()),
             format_func=lambda k: FOCUS_LABELS[k],
             index=list(FOCUS_LABELS.keys()).index(ag.focus),
@@ -426,19 +453,15 @@ def _render_tab_agreement() -> None:
                 index=list(PRIORITY_LABELS.keys()).index(ag.priority_change),
             )
             personal_note = st.text_input(
-                "Outro combinado (não precisa informar laudo)",
+                "Outro combinado (sem laudo ou diagnóstico)",
                 value=ag.personal_note,
                 max_chars=140,
                 placeholder="Ex.: Avisar 15 min antes de ligações rápidas.",
             )
             if contains_clinical_disclosure(personal_note):
                 st.warning(
-                    "Privacidade: você não precisa informar laudo ou diagnóstico. Escreva apenas o ajuste prático."
+                    "Privacidade: não precisa informar laudo ou diagnóstico. Escreva apenas o ajuste prático."
                 )
-
-        if contains_clinical_disclosure(preferred_name) or contains_clinical_disclosure(personal_note):
-            st.info("Retire o dado de saúde para salvar e continuar.")
-            return
 
         updated = WorkAgreement(
             preferred_name=sanitize_text(preferred_name, 60) or "Você",
@@ -454,38 +477,47 @@ def _render_tab_agreement() -> None:
             st.session_state.agreement = updated
             _persist_active_space()
 
-        if st.button("Ver meu cartão", key="go_to_card_btn", type="primary"):
+        if st.button("Ver meu Cartão pronto", key="go_to_card_btn"):
             st.session_state.agreement_step = 2
             st.rerun()
     else:
         token = encode_agreement_token(ag)
         card_text = format_agreement_card_text(ag)
-        st.caption("Copie e envie para sua equipe:")
         st.code(card_text, language=None)
 
         c_a, c_b = st.columns(2)
         with c_a:
-            if st.button("Gerar link para compartilhar", key="save_query_btn"):
-                base = st.context.url.split("?")[0]
-                st.code(base + "?" + urlencode({"acordo": token}), language=None)
+            if st.button("Gerar link", key="save_query_btn"):
+                st.query_params["acordo"] = token
+                st.success("Pronto! Copie o endereço lá em cima.")
         with c_b:
-            if st.button("Voltar e editar", key="back_to_edit_btn", type="secondary"):
+            if st.button("Editar", key="back_to_edit_btn", type="secondary"):
                 st.session_state.agreement_step = 1
                 st.rerun()
 
 
 def _render_tab_translator() -> None:
+    sectors = list(SECTOR_EXAMPLES.keys())
+    selected_sector = st.selectbox(
+        "Exemplo (opcional)",
+        options=sectors,
+        index=sectors.index(st.session_state.demand_sector),
+    )
+    if selected_sector != st.session_state.demand_sector:
+        st.session_state.demand_sector = selected_sector
+        st.session_state.demand_text = SECTOR_EXAMPLES[selected_sector]
+        st.rerun()
+
     user_msg = st.text_area(
-        "Cole ou digite qualquer mensagem que recebeu",
+        "Cole ou digite a mensagem",
         value=st.session_state.demand_text,
-        placeholder="Ex.: Oi, dá uma olhada no relatório pra ontem e alinha com o pessoal antes da call.",
-        height=100,
+        placeholder="Ex.: Oi, dá uma olhada no relatório pra ontem e alinha com o pessoal.",
+        height=96,
     )
     st.session_state.demand_text = user_msg
 
     result = translate_demand(user_msg)
     if not result.literal_steps:
-        st.caption("Assim que você colar uma mensagem, a tradução literal aparece aqui.")
         return
 
     st.markdown(
@@ -499,17 +531,17 @@ def _render_tab_translator() -> None:
         unsafe_allow_html=True,
     )
 
-    st.markdown("**Passos extraídos da sua mensagem**")
+    st.markdown("**Passos claros**")
     for step in result.literal_steps:
-        st.text(step)
+        st.markdown(f"- {step}")
 
     if result.ready_replies:
-        st.markdown("**Resposta pronta para enviar**")
+        st.markdown("**Resposta pronta**")
         st.code(result.ready_replies[0], language=None)
 
     if result.detected_ambiguities:
         with st.expander(
-            f"O que estava pouco claro ({len(result.detected_ambiguities)})",
+            f"O que ficou vago ({len(result.detected_ambiguities)})",
             expanded=False,
         ):
             for label, action in result.detected_ambiguities:
@@ -523,26 +555,19 @@ def _render_tab_team_plan() -> None:
 
     c1, c2, c3 = st.columns(3)
     with c1:
-        channel_pref = st.slider("Formato de contato", 1, 10, 8)
+        channel_pref = st.slider("Contato", 1, 10, 8)
     with c2:
-        focus_pref = st.slider("Proteger foco", 1, 10, 9)
+        focus_pref = st.slider("Foco", 1, 10, 9)
     with c3:
-        battery_pref = st.slider("Respeitar energia", 1, 10, 9)
+        battery_pref = st.slider("Energia", 1, 10, 9)
 
-    from src.quantum.qaoa_engine import QISKIT_AVAILABLE
-    if not QISKIT_AVAILABLE:
-        st.info("O cálculo da equipe está indisponível agora. Você pode continuar usando as outras áreas.")
-        return
-    st.caption("Este exemplo usa as tarefas de uma equipe e as preferências do seu acordo.")
-    result = _run_cached_qaoa(
+    result = _run_cached_plan(
         user_name=ag.preferred_name,
         user_channel=ag.channel,
         user_battery=int(ag.daily_battery),
         channel_weight=channel_pref / 10.0,
         focus_weight=focus_pref / 10.0,
         battery_weight=battery_pref / 10.0,
-        qaoa_layers=2,
-        nisq_noise=0.04,
     )
 
     m1, m2, m3 = st.columns(3)
@@ -572,7 +597,7 @@ def _render_tab_team_plan() -> None:
             f"""
 <div class="metric-box">
   <div class="metric-value">{len(result.assignments)} tarefas</div>
-  <div class="metric-label">Tarefas distribuídas</div>
+  <div class="metric-label">Carga equilibrada</div>
 </div>
 """,
             unsafe_allow_html=True,
@@ -607,37 +632,8 @@ def _render_tab_team_plan() -> None:
         for step in guide["milestones_30_60_90"]:
             st.markdown(f"- {step}")
 
-    with st.expander("Como este plano foi calculado (detalhes técnicos)", expanded=False):
-        st.caption(
-            "Para quem quiser conferir os bastidores: o Ressona usa otimização quântica "
-            "com IBM Qiskit (QAOA) para combinar tarefas respeitando a energia e o formato "
-            "de cada pessoa."
-        )
-        st.write(f"**Motor:** {result.engine_label} ({result.num_qubits} qubits)")
-        st.write(
-            f"Sem acordo: `{result.naive_friction}` | Plano otimizado: `{result.quantum_friction}` | "
-            f"Referência exata: `{result.classical_exact_friction}` | Qualidade: `{result.approximation_ratio}`"
-        )
-        st.code(result.openqasm3, language="text")
-        export_payload = {
-            "engine": result.engine_label,
-            "qiskit_version": result.qiskit_version,
-            "num_qubits": result.num_qubits,
-            "circuit_depth": result.circuit_depth,
-            "friction_reduction_pct": result.friction_reduction_pct,
-            "approximation_ratio": result.approximation_ratio,
-            "assignments": [asdict(a) for a in result.assignments],
-        }
-        st.download_button(
-            "Baixar dados técnicos (JSON)",
-            data=json.dumps(export_payload, ensure_ascii=False, indent=2),
-            file_name="ressona_plano_equipe.json",
-            mime="application/json",
-        )
-
 
 def _render_tab_calm_map() -> None:
-    """Mapa interativo de refúgios calmos via OpenStreetMap (Nominatim + Overpass)."""
     col_in, col_btn = st.columns([3.0, 1.0], vertical_alignment="bottom")
     with col_in:
         place_query = st.text_input(
@@ -663,11 +659,6 @@ def _render_tab_calm_map() -> None:
         st.info("Não encontrei esse local agora. Tente informar bairro e cidade.")
         return
 
-    choices = sorted({r.category for r in refuges})
-    if choices:
-        category = st.selectbox("Tipo de lugar", ["Todos", *choices])
-        if category != "Todos":
-            refuges = [r for r in refuges if r.category == category]
     points = [{"lat": lat, "lon": lon}]
     for ref in refuges:
         points.append({"lat": ref.lat, "lon": ref.lon})
@@ -678,7 +669,6 @@ def _render_tab_calm_map() -> None:
         st.caption(f"{display_name}. Nenhum parque ou biblioteca encontrado em 2 km.")
         return
 
-    st.caption(f"Perto de {display_name}. Distâncias em linha reta. O nível de ruído pode variar.")
     for ref in refuges:
         st.markdown(
             f"""
@@ -687,7 +677,7 @@ def _render_tab_calm_map() -> None:
   <span class="ressona-pill">{html.escape(ref.category)}</span>
   <span class="ressona-pill">~{ref.distance_m} m</span>
   <p style="margin:0.35rem 0 0 0;">
-    <a href="https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&amp;route={lat},{lon}%3B{ref.lat},{ref.lon}" target="_blank" rel="noopener">Ver rota a pé</a>
+    <a href="{html.escape(ref.osm_url)}" target="_blank" rel="noopener">Ver no mapa</a>
   </p>
 </div>
 """,
@@ -706,40 +696,25 @@ def main() -> None:
         unsafe_allow_html=True,
     )
 
-    with st.container(key="cabecalho"):
-        _render_clean_header()
+    _render_clean_header()
 
     if st.session_state.pause_mode:
         _render_pause_mode()
         return
 
-    sections = {
-        "Meu acordo": _render_tab_agreement,
-        "Tradutor": _render_tab_translator,
-        "Equipe": _render_tab_team_plan,
-        "Mapa calmo": _render_tab_calm_map,
-    }
-    with st.container(key="navegacao"):
-        section = st.radio("O que você quer fazer?", list(sections), horizontal=True, key="section")
-    titles = {
-        "Meu acordo": "Combine como prefere trabalhar",
-        "Tradutor": "Entenda uma mensagem",
-        "Equipe": "Distribua as tarefas",
-        "Mapa calmo": "Encontre um lugar por perto",
-    }
-    with st.container(key="painel_ativo"):
-        st.subheader(titles[section])
-        sections[section]()
-    with st.container(key="suporte_onda"):
-        with st.popover("Onda", help="Abrir a mascote e escolher uma ajuda"):
-            _render_floating_mascot()
-            if st.button("Mostrar uma dica", key="onda_dica"):
-                st.session_state.onda_checkin = "tip"
-                st.session_state.onda_tip_idx += 1
-                st.rerun()
-            if st.button("Quero uma pausa", key="onda_pausa"):
-                st.session_state.pause_mode = True
-                st.rerun()
+    _render_floating_mascot()
+
+    tab_acordo, tab_tradutor, tab_plano, tab_mapa = st.tabs(
+        ["Meu Acordo", "Tradutor", "Equipe", "Mapa Calmo"]
+    )
+    with tab_acordo:
+        _render_tab_agreement()
+    with tab_tradutor:
+        _render_tab_translator()
+    with tab_plano:
+        _render_tab_team_plan()
+    with tab_mapa:
+        _render_tab_calm_map()
 
 
 if __name__ == "__main__":

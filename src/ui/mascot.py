@@ -1,8 +1,8 @@
 """Mascote Onda: companheira flutuante e interativa em SVG.
 
-A Onda acompanha o usuário de forma leve e flutuante no canto da tela,
-reagindo ao estado de energia, ao check-in rápido e às dicas práticas,
-com animações suaves opcionais e zero efeitos piscantes.
+A Onda acompanha o usuário discretamente no canto da tela, reagindo ao nível
+de energia, ao check-in emocional, às dicas práticas e às frases prontas de
+limite saudável, com animações suaves opcionais e zero efeitos piscantes.
 """
 
 from __future__ import annotations
@@ -36,10 +36,19 @@ MOOD_EYES: Dict[str, str] = {
 }
 
 ONDA_TIPS = (
-    "Pedir o horário exato e o critério de pronto evita horas de dúvida.",
-    "Você não precisa justificar uma pausa de 10 minutos com dados pessoais.",
-    "Se entrar algo urgente, pergunte de forma direta o que fica para depois.",
+    "Pedir o horário exato e o que precisa estar pronto evita horas de dúvida.",
+    "Você não precisa se justificar com detalhes pessoais para fazer uma pausa curta.",
+    "Se entrar algo urgente, pergunte de forma direta qual tarefa pode esperar.",
     "Combinados escritos protegem sua energia e ajudam toda a equipe.",
+    "Responder por texto quando a voz cansa também é comunicação clara.",
+    "Uma tarefa de cada vez costuma render mais e cansar menos.",
+)
+
+ONDA_BOUNDARY_PHRASES = (
+    "Vou entrar em foco por 45 minutos para entregar isso com calma e volto no chat logo depois.",
+    "Para eu fazer exatamente o que você precisa, pode confirmar o horário limite e o formato esperado?",
+    "Estou fazendo uma pausa curta de 10 minutos para recarregar e já retorno.",
+    "Prefiro receber os pontos principais por escrito antes da reunião para participar melhor.",
 )
 
 
@@ -51,18 +60,26 @@ def get_onda_reaction(
 ) -> Tuple[str, str, str, str]:
     """Retorna (mood, tag, titulo, mensagem) reagindo em tempo real ao usuário."""
     name = (user_name or "Você").strip() or "Você"
-    greeting = f"Oi, {name}!" if name != "Você" else "Oi! Eu sou a Onda."
+    greeting = f"Oi, {name}!" if name != "Você" else "Oi! Sou a Onda."
 
     if checkin == "tip":
         tip = ONDA_TIPS[tip_index % len(ONDA_TIPS)]
-        return ("focado", "Dica da Onda", "Lembrete rápido", tip)
+        return ("focado", "Dica", "Dica da Onda", tip)
 
-    if checkin == "overloaded" or battery <= 40:
+    if checkin == "focus":
+        return (
+            "focado",
+            "Modo foco",
+            "Foco protegido",
+            "Uma coisa de cada vez. Silencie avisos e siga no seu ritmo.",
+        )
+
+    if checkin == "tired" or checkin == "overloaded" or battery <= 40:
         return (
             "pausa",
-            "Modo cuidado",
+            "Cuidado",
             f"Energia em {battery}%",
-            "Vamos devagar. Você pode clicar em Modo Pausa no topo quando quiser.",
+            "Vamos devagar hoje. Se precisar, clique em Pausa lá no topo.",
         )
 
     if checkin == "good" or battery >= 80:
@@ -70,14 +87,14 @@ def get_onda_reaction(
             "sintonia",
             "Em sintonia",
             f"{greeting} ({battery}%)",
-            "Tudo tranquilo e no seu ritmo. Escolha uma aba para começar.",
+            "Dia leve e no seu ritmo. Estou aqui se quiser uma dica.",
         )
 
     return (
         "acolhedor",
         "Onda",
         greeting,
-        "Estou por aqui acompanhando você, sem pressa e sem entrelinhas.",
+        "Clique em 🌊 no topo quando quiser conversar ou pedir uma dica.",
     )
 
 
@@ -137,7 +154,7 @@ def render_floating_onda(
     """Renderiza a mascote Onda flutuante no canto inferior direito da tela."""
     safe_title = html.escape(title)
     safe_msg = html.escape(message)
-    svg = render_onda_svg(mood=mood, size=68, animated=animated)
+    svg = render_onda_svg(mood=mood, size=62, animated=animated)
     return f"""
 <div class="onda-floating-dock" aria-live="polite">
   <div class="onda-floating-bubble">
