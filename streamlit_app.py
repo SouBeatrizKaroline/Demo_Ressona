@@ -1,8 +1,9 @@
 """Ressona: aplicativo web neuroinclusivo, enxuto, gamificado e funcional.
 
-Interface calma e interativa com mascote Onda evolutiva, Jornada de Sintonia
-com 5 níveis e selos desbloqueáveis sem pressão, espaço rápido estilo Dontpad
-com exclusão imediata (LGPD), Tradutor Literal real com checklist pontuado,
+Interface calma e editorial inspirada na identidade visual do Ressona:
+cabeçalho limpo, HUD horizontal de Jornada de Sintonia (5 níveis e selos
+desbloqueáveis sem pressão), abas em pílula preenchida, Tradutor de
+Literalidade em duas colunas com checklist pontuado e medidor de ambiguidade,
 organização de equipe otimizada nos bastidores e Mapa Calmo aberto.
 """
 
@@ -53,6 +54,7 @@ _REQUIRED_MASCOT_ATTRS = (
     "compact_html",
     "compute_syntony_state",
     "get_onda_reaction",
+    "render_ambiguity_meter",
     "render_breathing_orb",
     "render_floating_onda",
     "render_onda_guide",
@@ -70,6 +72,7 @@ ONDA_BOUNDARY_PHRASES = _mascot_mod.ONDA_BOUNDARY_PHRASES
 compact_html = _mascot_mod.compact_html
 compute_syntony_state = _mascot_mod.compute_syntony_state
 get_onda_reaction = _mascot_mod.get_onda_reaction
+render_ambiguity_meter = _mascot_mod.render_ambiguity_meter
 render_breathing_orb = _mascot_mod.render_breathing_orb
 render_floating_onda = _mascot_mod.render_floating_onda
 render_onda_guide = _mascot_mod.render_onda_guide
@@ -79,7 +82,7 @@ build_custom_css = _styles_mod.build_custom_css
 st.set_page_config(
     page_title="Ressona",
     page_icon="🌿",
-    layout="centered",
+    layout="wide",
     initial_sidebar_state="collapsed",
 )
 
@@ -226,6 +229,7 @@ def _init_state() -> None:
         "active_space": "",
         "demand_sector": "Digite sua própria mensagem",
         "demand_text": "",
+        "reply_variant": 0,
         "team_channel_w": 8,
         "team_focus_w": 9,
         "team_battery_w": 9,
@@ -268,7 +272,7 @@ def _render_syntony_popover_card() -> None:
     items_html = []
     for key, (_, desc, pts) in MILESTONE_META.items():
         checked = bool(st.session_state.milestones.get(key, False))
-        mark = "✦" if checked else "○"
+        mark = "✓" if checked else "○"
         cls = "syntony-item-done" if checked else ""
         items_html.append(
             f'<div class="{cls}">{mark} {html.escape(desc)} (+{pts} pts)</div>'
@@ -283,7 +287,7 @@ def _render_syntony_popover_card() -> None:
     <span>{state.xp} pts</span>
   </div>
   <div class="syntony-bar-track">
-    <div class="syntony-bar-fill" style="width:{state.progress_pct}%;"></div>
+    <div class="syntony-bar-fill" style="width:{max(8, state.progress_pct)}%;"></div>
   </div>
   <div class="syntony-list">{''.join(items_html)}</div>
 </div>
@@ -294,9 +298,9 @@ def _render_syntony_popover_card() -> None:
 
 
 def _render_clean_header() -> None:
-    """Cabeçalho enxuto com ícones: Ressona | 🌙/☀️ | 🌊 | ♿ | 📂 | Pausa."""
+    """Cabeçalho editorial com marca orgânica + controles rápidos em pílula."""
     left, theme_col, onda_col, a11y_col, space_col, pause_col = st.columns(
-        [2.7, 0.56, 0.58, 0.58, 0.58, 0.9], vertical_alignment="center"
+        [3.6, 0.52, 0.54, 0.54, 0.54, 0.88], vertical_alignment="center"
     )
     with left:
         space = st.session_state.get("active_space", "")
@@ -310,9 +314,10 @@ def _render_clean_header() -> None:
                 f"""
 <div class="ressona-brand-wrap">
   <div class="ressona-logo-dot" aria-hidden="true">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-      <path d="M3 13c2.5-4 5.5-4 8 0s5.5 4 10 0" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
-      <circle cx="18.5" cy="7.5" r="2" fill="#FFFFFF"/>
+    <svg width="22" height="22" viewBox="0 0 28 28" fill="none">
+      <path d="M4 17C7.5 11.5 12 10 15.5 13.5C18 16 21 16 24 13" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M6.5 21C10.5 18 15 18 19.5 21" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity="0.88"/>
+      <path d="M19.5 6C19.5 6 22 9 22 10.6C22 12 20.9 13 19.5 13C18.1 13 17 12 17 10.6C17 9 19.5 6 19.5 6Z" fill="#FFFFFF"/>
     </svg>
   </div>
   <div class="ressona-brand">Ressona{badge}</div>
@@ -462,8 +467,8 @@ def _render_clean_header() -> None:
                         st.rerun()
 
     with pause_col:
-        label = "Sair" if st.session_state.pause_mode else "Pausa"
-        if st.button(label, key="toggle_pause_btn", help="Fazer uma pausa rápida"):
+        label = "Sair" if st.session_state.pause_mode else "Pausa ⏸"
+        if st.button(label, key="toggle_pause_btn", type="secondary", help="Fazer uma pausa rápida"):
             st.session_state.pause_mode = not st.session_state.pause_mode
             if st.session_state.pause_mode:
                 _mark_milestone("cuidado")
@@ -582,6 +587,16 @@ def _render_agreement_hero_card(ag: WorkAgreement) -> None:
 def _render_tab_agreement() -> None:
     ag: WorkAgreement = st.session_state.agreement
 
+    st.markdown(
+        compact_html(
+            """
+<div class="section-head">Meu Acordo de Trabalho</div>
+<p class="section-sub">Defina como você rende melhor sem precisar expor diagnósticos ou detalhes pessoais.</p>
+"""
+        ),
+        unsafe_allow_html=True,
+    )
+
     if st.session_state.get("loaded_from_link"):
         st.info(f"Combinado compartilhado por {ag.preferred_name}.")
 
@@ -596,14 +611,26 @@ def _render_tab_agreement() -> None:
     st.session_state.agreement_step = step
 
     if step == 1:
-        c1, c2 = st.columns([1.3, 1.7])
-        with c1:
+        col_left, col_right = st.columns(2, gap="large")
+        with col_left:
             preferred_name = st.text_input(
                 "Como prefere ser chamado(a)?",
                 value=ag.preferred_name,
                 max_chars=60,
             )
-        with c2:
+            channel = st.selectbox(
+                "Como prefere receber tarefas?",
+                options=list(CHANNEL_LABELS.keys()),
+                format_func=lambda k: CHANNEL_LABELS[k],
+                index=list(CHANNEL_LABELS.keys()).index(ag.channel),
+            )
+            meetings = st.selectbox(
+                "O que ajuda nas reuniões?",
+                options=list(MEETING_LABELS.keys()),
+                format_func=lambda k: MEETING_LABELS[k],
+                index=list(MEETING_LABELS.keys()).index(ag.meetings),
+            )
+        with col_right:
             daily_battery = st.slider(
                 "Sua energia hoje (%)",
                 min_value=20,
@@ -611,33 +638,20 @@ def _render_tab_agreement() -> None:
                 value=int(ag.daily_battery),
                 step=5,
             )
-
-        channel = st.selectbox(
-            "Como prefere receber tarefas?",
-            options=list(CHANNEL_LABELS.keys()),
-            format_func=lambda k: CHANNEL_LABELS[k],
-            index=list(CHANNEL_LABELS.keys()).index(ag.channel),
-        )
-        meetings = st.selectbox(
-            "O que ajuda nas reuniões?",
-            options=list(MEETING_LABELS.keys()),
-            format_func=lambda k: MEETING_LABELS[k],
-            index=list(MEETING_LABELS.keys()).index(ag.meetings),
-        )
-        focus = st.selectbox(
-            "Como proteger foco e pausas?",
-            options=list(FOCUS_LABELS.keys()),
-            format_func=lambda k: FOCUS_LABELS[k],
-            index=list(FOCUS_LABELS.keys()).index(ag.focus),
-        )
-
-        with st.expander("Mais opções", expanded=False):
+            focus = st.selectbox(
+                "Como proteger foco e pausas?",
+                options=list(FOCUS_LABELS.keys()),
+                format_func=lambda k: FOCUS_LABELS[k],
+                index=list(FOCUS_LABELS.keys()).index(ag.focus),
+            )
             feedback = st.selectbox(
                 "Como prefere receber retornos?",
                 options=list(FEEDBACK_LABELS.keys()),
                 format_func=lambda k: FEEDBACK_LABELS[k],
                 index=list(FEEDBACK_LABELS.keys()).index(ag.feedback),
             )
+
+        with st.expander("Mais opções", expanded=False):
             priority_change = st.selectbox(
                 "Quando uma prioridade muda",
                 options=list(PRIORITY_LABELS.keys()),
@@ -702,79 +716,142 @@ def _render_tab_agreement() -> None:
 
 
 def _render_tab_translator() -> None:
-    sectors = list(SECTOR_EXAMPLES.keys())
-    selected_sector = st.selectbox(
-        "Exemplo (opcional)",
-        options=sectors,
-        index=sectors.index(st.session_state.demand_sector),
-    )
-    if selected_sector != st.session_state.demand_sector:
-        st.session_state.demand_sector = selected_sector
-        st.session_state.demand_text = SECTOR_EXAMPLES[selected_sector]
-        st.rerun()
-
-    user_msg = st.text_area(
-        "Cole ou digite a mensagem",
-        value=st.session_state.demand_text,
-        placeholder="Ex.: Oi, dá uma olhada no relatório pra ontem e alinha com o pessoal.",
-        height=96,
-    )
-    st.session_state.demand_text = user_msg
-
-    result = _translate_cached(user_msg)
-    if not result.literal_steps:
-        return
-
-    _mark_milestone("tradutor")
-
     st.markdown(
         compact_html(
-            f"""
-<div class="calm-card">
-  <strong>Em linguagem direta</strong>
-  <p style="margin:0.3rem 0 0.45rem 0;">{html.escape(result.literal_rewrite)}</p>
-  <strong>Prazo:</strong> {html.escape(result.deadline_hint)}
-</div>
+            """
+<div class="section-head">Tradutor de Literalidade</div>
+<p class="section-sub">Transforme mensagens vagas em passos diretos, sem subtexto ou ambiguidades.</p>
 """
         ),
         unsafe_allow_html=True,
     )
 
-    st.markdown("**Passos claros (cada item marcado soma +5 pts)**")
-    msg_sig = str(abs(hash(user_msg.strip())))[:8]
-    checked_count = 0
-    for idx, step_text in enumerate(result.literal_steps):
-        if st.checkbox(step_text, key=f"tr_step_{msg_sig}_{idx}"):
-            checked_count += 1
+    col_left, col_right = st.columns([1.05, 1.15], gap="large")
 
-    if checked_count > int(st.session_state.get("steps_checked_total", 0)):
-        st.session_state.steps_checked_total = checked_count
-        _persist_active_space()
+    with col_left:
+        sectors = list(SECTOR_EXAMPLES.keys())
+        selected_sector = st.selectbox(
+            "Exemplo (opcional)",
+            options=sectors,
+            index=sectors.index(st.session_state.demand_sector),
+        )
+        if selected_sector != st.session_state.demand_sector:
+            st.session_state.demand_sector = selected_sector
+            st.session_state.demand_text = SECTOR_EXAMPLES[selected_sector]
+            st.session_state.reply_variant = 0
+            st.rerun()
 
-    total_steps = len(result.literal_steps)
-    st.progress(checked_count / max(1, total_steps))
-    if checked_count == total_steps:
-        st.success(f"Tudo concluído ({checked_count}/{total_steps}). Bom trabalho no seu ritmo.")
-    else:
-        st.caption(f"Progresso: {checked_count} de {total_steps} passos concluídos.")
+        user_msg = st.text_area(
+            "Mensagem recebida",
+            value=st.session_state.demand_text,
+            placeholder="Ex.: Oi! Preciso daquele relatório até o final do dia, se der tempo. Sem pressão, mas seria ótimo ver como está.",
+            height=135,
+        )
+        st.session_state.demand_text = user_msg
 
-    if result.ready_replies:
-        st.markdown("**Resposta pronta para enviar**")
-        st.code(result.ready_replies[0], language=None)
+        result = _translate_cached(user_msg)
+        if result.literal_steps:
+            _mark_milestone("tradutor")
+            tags = [
+                f"• {len(result.literal_steps)} passo(s) claro(s)",
+                f"• Prazo: {result.deadline_hint}",
+            ]
+            if result.detected_ambiguities:
+                tags.append(f"• {len(result.detected_ambiguities)} ponto(s) vago(s)")
+            else:
+                tags.append("• Mensagem direta")
 
-    if result.detected_ambiguities:
-        with st.expander(
-            f"O que ficou vago ({len(result.detected_ambiguities)})",
-            expanded=False,
-        ):
-            for label, action in result.detected_ambiguities:
-                st.markdown(f"- **{label}:** {action}")
+            tags_html = "".join(
+                f'<span class="intent-tag">{html.escape(t)}</span>' for t in tags
+            )
+            st.markdown(
+                compact_html(f'<div class="intent-tags">{tags_html}</div>'),
+                unsafe_allow_html=True,
+            )
+            st.markdown(
+                compact_html(
+                    f"""
+<div class="calm-card">
+  <strong>Em linguagem direta</strong>
+  <p style="margin:0.3rem 0 0 0;">{html.escape(result.literal_rewrite)}</p>
+</div>
+"""
+                ),
+                unsafe_allow_html=True,
+            )
+
+    with col_right:
+        if not result.literal_steps:
+            st.markdown(
+                compact_html(
+                    """
+<div class="calm-card">
+  <strong>Pronto para traduzir</strong>
+  <p style="margin:0.35rem 0 0 0;">Cole uma mensagem à esquerda ou escolha um exemplo para ver os passos objetivos, o nível de ambiguidade e uma resposta pronta para copiar.</p>
+</div>
+"""
+                ),
+                unsafe_allow_html=True,
+            )
+            return
+
+        st.markdown("**Passos claros (cada item soma +5 pts)**")
+        msg_sig = str(abs(hash(user_msg.strip())))[:8]
+        checked_count = 0
+        for idx, step_text in enumerate(result.literal_steps):
+            if st.checkbox(step_text, key=f"tr_step_{msg_sig}_{idx}"):
+                checked_count += 1
+
+        if checked_count > int(st.session_state.get("steps_checked_total", 0)):
+            st.session_state.steps_checked_total = checked_count
+            _persist_active_space()
+
+        total_steps = len(result.literal_steps)
+        st.progress(checked_count / max(1, total_steps))
+        if checked_count == total_steps:
+            st.success(f"Tudo concluído ({checked_count}/{total_steps}). Bom trabalho no seu ritmo.")
+        else:
+            st.caption(f"Progresso: {checked_count} de {total_steps} passos concluídos.")
+
+        st.markdown(
+            render_ambiguity_meter(len(result.detected_ambiguities)),
+            unsafe_allow_html=True,
+        )
+
+        if result.ready_replies:
+            st.markdown("**Sugestão de resposta direta**")
+            idx_reply = st.session_state.reply_variant % len(result.ready_replies)
+            st.code(result.ready_replies[idx_reply], language=None)
             if len(result.ready_replies) > 1:
-                st.code(result.ready_replies[1], language=None)
+                if st.button(
+                    "Ver alternativa de resposta",
+                    key="switch_reply_tone_btn",
+                    type="secondary",
+                ):
+                    st.session_state.reply_variant += 1
+                    st.rerun()
+
+        if result.detected_ambiguities:
+            with st.expander(
+                f"O que ficou vago ({len(result.detected_ambiguities)})",
+                expanded=False,
+            ):
+                for label, action in result.detected_ambiguities:
+                    st.markdown(f"- **{label}:** {action}")
 
 
 def _render_tab_team_plan() -> None:
     ag: WorkAgreement = st.session_state.agreement
+
+    st.markdown(
+        compact_html(
+            """
+<div class="section-head">Organização da Equipe</div>
+<p class="section-sub">Equilibre tarefas respeitando o formato de contato, o foco e a energia de cada pessoa.</p>
+"""
+        ),
+        unsafe_allow_html=True,
+    )
 
     p1, p2, p3 = st.columns(3)
     with p1:
@@ -864,11 +941,13 @@ def _render_tab_team_plan() -> None:
             unsafe_allow_html=True,
         )
 
-    for item in result.assignments:
+    cols = st.columns(2, gap="medium")
+    for idx, item in enumerate(result.assignments):
         sync_badge = "Em sintonia" if item.channel_match else "Ajustar formato"
-        st.markdown(
-            compact_html(
-                f"""
+        with cols[idx % 2]:
+            st.markdown(
+                compact_html(
+                    f"""
 <div class="calm-card">
   <strong>{html.escape(item.task_title)}</strong><br/>
   <span class="ressona-pill">{html.escape(item.member_name)}</span>
@@ -876,9 +955,9 @@ def _render_tab_team_plan() -> None:
   <p style="margin:0.4rem 0 0 0;">{html.escape(item.human_reason)} (esforço {item.effort_points}/5).</p>
 </div>
 """
-            ),
-            unsafe_allow_html=True,
-        )
+                ),
+                unsafe_allow_html=True,
+            )
 
     with st.expander("Energia da equipe e guia para lideranças", expanded=False):
         for name, stats in result.member_loads.items():
@@ -897,10 +976,20 @@ def _render_tab_team_plan() -> None:
 
 
 def _render_tab_calm_map() -> None:
-    col_in, col_btn = st.columns([3.0, 1.0], vertical_alignment="bottom")
+    st.markdown(
+        compact_html(
+            """
+<div class="section-head">Mapa Calmo</div>
+<p class="section-sub">Encontre parques, praças e bibliotecas tranquilas perto de você para pausas de recarga.</p>
+"""
+        ),
+        unsafe_allow_html=True,
+    )
+
+    col_in, col_btn = st.columns([3.4, 1.0], vertical_alignment="bottom")
     with col_in:
         place_query = st.text_input(
-            "Buscar parques, praças e bibliotecas calmas",
+            "Cidade ou bairro",
             value=st.session_state.map_query,
             placeholder="Ex.: Boa Viagem, Recife",
             key="calm_map_input",
@@ -954,10 +1043,12 @@ def _render_tab_calm_map() -> None:
         return
 
     st.caption(f"{len(filtered)} local(is) calmo(s) perto de {display_name}.")
-    for ref in filtered:
-        st.markdown(
-            compact_html(
-                f"""
+    cols = st.columns(2, gap="medium")
+    for idx, ref in enumerate(filtered):
+        with cols[idx % 2]:
+            st.markdown(
+                compact_html(
+                    f"""
 <div class="calm-card">
   <strong>{html.escape(ref.name)}</strong><br/>
   <span class="ressona-pill">{html.escape(ref.category)}</span>
@@ -967,9 +1058,9 @@ def _render_tab_calm_map() -> None:
   </p>
 </div>
 """
-            ),
-            unsafe_allow_html=True,
-        )
+                ),
+                unsafe_allow_html=True,
+            )
 
 
 def main() -> None:

@@ -1,10 +1,8 @@
-"""Mascote Onda: companheira flutuante, interativa e sistema de gamificação calma.
+"""Mascote Onda: identidade visual suave, HUD calmo e componentes de gamificação.
 
-A Onda acompanha o usuário discretamente no canto da tela, evolui visualmente
-conforme os Pontos de Sintonia (XP calmo, sem punições ou pressa), reage ao
-check-in emocional, às pequenas vitórias, às dicas práticas e aos ciclos de
-respiração. Todo HTML retornado é compactado sem linhas em branco para renderizar
-com segurança total no Markdown do Streamlit.
+A Onda acompanha o usuário discretamente no canto da tela em 4 estados calmos,
+evolui visualmente conforme os Pontos de Sintonia (XP sem pressão) e fornece
+componentes HTML 100% compactados para renderização íntegra no Streamlit.
 """
 
 from __future__ import annotations
@@ -160,7 +158,7 @@ def get_onda_reaction(
 ) -> Tuple[str, str, str, str]:
     """Retorna (mood, tag, titulo, mensagem) reagindo em tempo real ao usuário."""
     name = (user_name or "Você").strip() or "Você"
-    greeting = f"Oi, {name}!" if name != "Você" else "Oi! Sou a Onda."
+    greeting = f"Oi, {name}!" if name != "Você" else "Tudo bem no seu tempo!"
 
     if checkin == "win" and micro_win:
         return (
@@ -187,7 +185,7 @@ def get_onda_reaction(
             "pausa",
             "Cuidado",
             f"Energia em {battery}%",
-            "Vamos devagar hoje. Se precisar, clique em Pausa lá no topo.",
+            "Vamos devagar hoje. Se precisar, clique em Pausa no topo.",
         )
 
     if syntony_done >= len(MILESTONE_META):
@@ -202,8 +200,8 @@ def get_onda_reaction(
         return (
             "sintonia",
             "Em sintonia",
-            f"{greeting} ({battery}%)",
-            "Dia leve e no seu ritmo. Toque em 🌊 para conquistas e dicas.",
+            greeting,
+            "Dia leve no seu ritmo. Toque em 🌊 para conquistas e dicas.",
         )
 
     return (
@@ -266,33 +264,52 @@ def render_syntony_hud(
     state: SyntonyState,
     milestones: Mapping[str, bool],
 ) -> str:
-    """Faixa compacta de gamificação calma logo abaixo do cabeçalho."""
+    """Faixa horizontal única de gamificação calma logo abaixo do cabeçalho."""
     badges = []
     for key, (short_name, _, _) in MILESTONE_META.items():
         active = bool(milestones.get(key, False))
         cls = "hud-badge hud-badge-on" if active else "hud-badge hud-badge-off"
-        mark = "✦" if active else "○"
+        mark = "✓" if active else "○"
         badges.append(f'<span class="{cls}">{mark} {html.escape(short_name)}</span>')
 
-    next_label = (
-        "Nível máximo de hoje"
-        if state.level >= 5
-        else f"{state.xp}/{state.next_xp} pts"
-    )
     return compact_html(
         f"""
 <div class="syntony-hud" aria-label="Jornada de Sintonia">
-  <div class="syntony-hud-top">
+  <div class="syntony-hud-row">
     <div class="syntony-hud-title">
-      <span class="hud-level-pill">Nv. {state.level}</span>
-      <strong>{html.escape(state.title)}</strong>
+      <span class="hud-star" aria-hidden="true">★</span>
+      <strong>Nv. {state.level} · {html.escape(state.title)}</strong>
+      <span class="hud-xp-text">{state.xp} pts</span>
     </div>
-    <span class="hud-xp-text">{html.escape(next_label)}</span>
+    <div class="syntony-bar-track hud-inline-track">
+      <div class="syntony-bar-fill" style="width:{max(8, state.progress_pct)}%;"></div>
+    </div>
+    <div class="hud-badges">{''.join(badges)}</div>
   </div>
-  <div class="syntony-bar-track">
-    <div class="syntony-bar-fill" style="width:{state.progress_pct}%;"></div>
+</div>
+"""
+    )
+
+
+def render_ambiguity_meter(ambiguity_count: int) -> str:
+    """Indicador visual calmo do nível de ambiguidade da mensagem recebida."""
+    count = max(0, int(ambiguity_count))
+    if count <= 1:
+        label = "Baixo"
+        pct = 26
+    elif count <= 3:
+        label = "Moderado"
+        pct = 62
+    else:
+        label = "Alto"
+        pct = 90
+    return compact_html(
+        f"""
+<div class="ambiguity-meter">
+  <span class="ambiguity-label">Nível de ambiguidade: <strong>{label}</strong></span>
+  <div class="ambiguity-track">
+    <div class="ambiguity-fill" style="width:{pct}%;"></div>
   </div>
-  <div class="hud-badges">{''.join(badges)}</div>
 </div>
 """
     )

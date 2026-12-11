@@ -188,7 +188,7 @@ def build_custom_css(
 
   /* Respiro amplo no topo e no rodapé */
   .block-container {{
-    max-width: 780px !important;
+    max-width: 960px !important;
     padding-top: 4.5rem !important;
     padding-bottom: 7.5rem !important;
     padding-left: 1.4rem !important;
@@ -567,9 +567,9 @@ def build_custom_css(
     background: linear-gradient(135deg, {p['accent_2']} 0%, {p['accent']} 100%) !important;
     color: {p['btn_text']} !important;
     border: {border_width} solid {p['accent']} !important;
-    border-radius: 14px !important;
+    border-radius: 999px !important;
     min-height: 44px !important;
-    padding: 0.45rem 1.05rem !important;
+    padding: 0.45rem 1.15rem !important;
     font-weight: 700 !important;
     font-size: 0.92em !important;
     letter-spacing: -0.01em;
@@ -598,8 +598,8 @@ def build_custom_css(
   .stButton > button:focus-visible,
   .stDownloadButton > button:focus-visible,
   div[data-testid="stPopover"] > button:focus-visible {{
-    outline: 3.5px solid {p['accent_ring']} !important;
-    outline-offset: 2px !important;
+    outline: 2.5px dashed {p['accent']} !important;
+    outline-offset: 3px !important;
   }}
 
   /* Botões secundários e ícones (pílulas limpas de vidro) */
@@ -659,20 +659,20 @@ def build_custom_css(
   div[data-testid="stTabs"] [role="tablist"] {{
     background: {p['surface_soft']} !important;
     border: {border_width} solid {p['border']} !important;
-    border-radius: 18px !important;
+    border-radius: 999px !important;
     padding: 5px !important;
     gap: 5px !important;
     flex-wrap: wrap;
-    margin-top: 0.9rem !important;
+    margin-top: 0.75rem !important;
     margin-bottom: 1.35rem !important;
     box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.04);
   }}
 
   div[data-testid="stTabs"] button {{
     flex: 1 1 auto !important;
-    border-radius: 13px !important;
-    padding: 0.55rem 0.9rem !important;
-    min-height: 44px !important;
+    border-radius: 999px !important;
+    padding: 0.5rem 1.05rem !important;
+    min-height: 42px !important;
     font-weight: 600 !important;
     font-size: 0.92em !important;
     color: {p['muted']} !important;
@@ -687,10 +687,14 @@ def build_custom_css(
   }}
 
   div[data-testid="stTabs"] button[aria-selected="true"] {{
-    background: {p['surface_solid']} !important;
-    color: {p['accent']} !important;
+    background: linear-gradient(135deg, {p['accent_2']} 0%, {p['accent']} 100%) !important;
+    color: {p['btn_text']} !important;
     font-weight: 700 !important;
-    box-shadow: {p['shadow_sm']} !important;
+    box-shadow: {p['btn_shadow']} !important;
+  }}
+
+  div[data-testid="stTabs"] button[aria-selected="true"] p {{
+    color: {p['btn_text']} !important;
   }}
 
   /* Mapa com moldura moderna */
@@ -795,6 +799,96 @@ def build_custom_css(
     color: {p['muted']} !important;
     border: 1px solid {p['border']};
     opacity: 0.78;
+  }}
+
+  .syntony-hud-row {{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }}
+
+  .hud-star {{
+    color: {p['accent']};
+    font-size: 1.05em;
+  }}
+
+  .hud-inline-track {{
+    flex: 1 1 130px;
+    margin-bottom: 0 !important;
+    min-width: 110px;
+  }}
+
+  /* Cabeçalho editorial de seção e tags de intenção */
+  .section-head {{
+    font-size: 1.24rem;
+    font-weight: 800;
+    color: {p['text']};
+    letter-spacing: -0.02em;
+    margin: 0 0 0.15rem 0;
+  }}
+
+  .section-sub {{
+    font-size: 0.88em;
+    color: {p['muted']};
+    margin: 0 0 0.9rem 0;
+  }}
+
+  .intent-tags {{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0.45rem 0 0.8rem 0;
+  }}
+
+  .intent-tag {{
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: {p['surface_soft']};
+    color: {p['badge_text']};
+    border: 1px solid {p['border']};
+    border-radius: 999px;
+    padding: 0.2rem 0.68rem;
+    font-size: 0.78em;
+    font-weight: 600;
+  }}
+
+  /* Medidor calmo de ambiguidade (sem vermelho agressivo) */
+  .ambiguity-meter {{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    background: {p['surface_soft']};
+    border: {border_width} solid {p['border']};
+    border-radius: 14px;
+    padding: 0.6rem 0.88rem;
+    margin: 0.6rem 0 0.9rem 0;
+  }}
+
+  .ambiguity-label {{
+    font-size: 0.84em;
+    color: {p['text']};
+    white-space: nowrap;
+  }}
+
+  .ambiguity-track {{
+    flex: 1 1 90px;
+    max-width: 150px;
+    height: 8px;
+    border-radius: 999px;
+    background: {p['surface_solid']};
+    border: 1px solid {p['border']};
+    overflow: hidden;
+  }}
+
+  .ambiguity-fill {{
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, {p['accent_2']} 0%, {p['accent']} 100%);
+    transition: width 0.3s ease;
   }}
 
   /* Jornada de Sintonia (gamificação calma) */

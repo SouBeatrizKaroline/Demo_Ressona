@@ -33,6 +33,7 @@ from src.ui.mascot import (
     compute_syntony_progress,
     compute_syntony_state,
     get_onda_reaction,
+    render_ambiguity_meter,
     render_breathing_orb,
     render_floating_onda,
     render_onda_guide,
@@ -234,6 +235,8 @@ class TestOpenApisAndUI(unittest.TestCase):
             render_onda_guide("Respire", "Sem pressa", "pausa", animated=True, stars=3),
             render_breathing_orb(cycles_done=2, animated=True),
             render_syntony_hud(state_lv5, ms),
+            render_ambiguity_meter(0),
+            render_ambiguity_meter(3),
             render_onda_svg("sintonia", animated=True, stars=5),
         ):
             self.assertNotIn("\n", html_block)
