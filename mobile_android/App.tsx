@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
   Easing,
+  Linking,
+  StatusBar as SystemBar,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -12,6 +14,10 @@ import {
   View,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
+
+import { WebView } from "react-native-webview";
+
+const service = "https://res-sona.streamlit.app/";
 
 type VisualMode = "calmo" | "contraste" | "noturno";
 type TabKey = "acordo" | "tradutor" | "pausa";
@@ -76,6 +82,31 @@ function translateLiteral(text: string) {
 }
 
 export default function App() {
+  const [online, setOnline] = useState(true);
+  const [failed, setFailed] = useState(false);
+  if (online && !failed) {
+    return <SafeAreaView style={{ flex: 1, paddingTop: SystemBar.currentHeight }}>
+      <WebView source={{ uri: service }} onError={() => setFailed(true)}
+        onHttpError={e => { if (e.nativeEvent.url === service) setFailed(true); }}
+        onShouldStartLoadWithRequest={({ url }) => {
+          if (url.startsWith(service) || url === "about:blank") return true;
+          if (url.startsWith("https://")) Linking.openURL(url).catch(() => setFailed(true));
+          return false;
+        }} />
+    </SafeAreaView>;
+  }
+  return <SafeAreaView style={{ flex: 1, paddingTop: SystemBar.currentHeight, backgroundColor: "#fff" }}>
+    {failed && <Text style={{ padding: 16, color: "#172d2a" }}>Não foi possível abrir o Ressona. Confira a conexão ou use as ferramentas locais.</Text>}
+    <Pressable accessibilityRole="button" style={{ padding: 16 }} onPress={() => { setOnline(true); setFailed(false); }}>
+      <Text style={{ color: "#174e49" }}>Abrir Ressona online</Text>
+    </Pressable>
+    {online ? <Pressable accessibilityRole="button" style={{ padding: 16 }} onPress={() => { setOnline(false); setFailed(false); }}>
+      <Text style={{ color: "#174e49" }}>Usar acordo e tradutor locais</Text>
+    </Pressable> : <LocalTools />}
+  </SafeAreaView>;
+}
+
+function LocalTools() {
   const [mode, setMode] = useState<VisualMode>("calmo");
   const [largeFont, setLargeFont] = useState(false);
   const [gentleAnim, setGentleAnim] = useState(false);
